@@ -1,0 +1,9 @@
+#!/data/data/com.termux/files/usr/bin/sh
+# Termux:Boot - parte da solo all'accensione del telefono
+termux-wake-lock
+sshd
+crond
+~/avvia-bot.sh
+[ -x ~/avvia-whatsapp.sh ] && ~/avvia-whatsapp.sh
+sleep 20
+~/guardiano.sh >/dev/null 2>&1 &

@@ -1,0 +1,16 @@
+# mai pubblicare segreti o dati personali
+.env
+*.env
+.segretario.conf
+access.json
+chat.json
+sessione/
+messaggi/
+diagnosi/
+known_hosts
+*_key
+*_key.pub
+chiave*
+node_modules/
+chiavi/
+*.png
