@@ -10,6 +10,7 @@ import android.hardware.Sensor;
 import android.hardware.SensorEvent;
 import android.hardware.SensorEventListener;
 import android.hardware.SensorManager;
+import android.content.pm.ActivityInfo;
 import android.content.pm.PackageManager;
 import android.database.Cursor;
 import android.net.ConnectivityManager;
@@ -256,6 +257,18 @@ public class Pannello extends Activity implements SensorEventListener {
                     }
                     pagina("casaRisposta(" + n + "," + JSONObject.quote(errore) + ","
                             + JSONObject.quote(testo) + ")");
+                }
+            });
+        }
+
+        /** A riposo sempre orizzontale (da qualunque lato); con i comandi segue come lo si tiene. */
+        @JavascriptInterface
+        public void ruota(final boolean libero) {
+            runOnUiThread(new Runnable() {
+                @Override
+                public void run() {
+                    setRequestedOrientation(libero ? ActivityInfo.SCREEN_ORIENTATION_FULL_SENSOR
+                            : ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE);
                 }
             });
         }

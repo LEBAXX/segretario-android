@@ -5,6 +5,8 @@ Una piccola app Android per un telefono appeso al muro.
 - **A riposo**: ora, data, meteo, prossimi impegni e una riga per il PC.
 - **Preso in mano, o toccato**: i comandi della casa. Torna a riposo 20 secondi dopo l'ultimo tocco
   se il telefono e' al suo posto, 2 minuti se e' ancora in mano.
+- **Verso**: a riposo sempre orizzontale, da qualunque lato stia la presa USB; i comandi seguono
+  come tieni il telefono, anche in verticale.
 - **Luce**: 25% a riposo, 60% in uso, 2% dalle 23 alle 7, minima se la batteria arriva a 42 °C.
 - **Meteo**: Open-Meteo.com, senza account. **Calendario**: quelli sincronizzati sul telefono, solo in lettura.
 

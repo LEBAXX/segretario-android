@@ -185,3 +185,4 @@ document.fonts.ready.then(() => {
   ogni(5 * MIN, mostraMeteo);
   scaricaMeteo();
 });
+window.addEventListener('resize', () => { try { mostraImpegni(); } catch (e) { console.error(e); } });

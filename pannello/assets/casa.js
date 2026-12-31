@@ -15,6 +15,7 @@ function apri(si) {
   if (si === comandiAperti()) return;
   document.body.classList.toggle('comandi', si);
   casa.tocco = Date.now();
+  tel.ruota(si);
   if (si) { $('stanze').scrollTop = 0; $('esito').textContent = ''; aggiorna(); }
   orologio();
 }
