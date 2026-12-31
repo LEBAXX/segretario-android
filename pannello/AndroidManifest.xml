@@ -1,11 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
-    package="it.segretario.pannello" android:versionCode="9" android:versionName="9.0">
+    package="it.segretario.pannello" android:versionCode="10" android:versionName="10.0">
   <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="28"/>
   <uses-permission android:name="android.permission.INTERNET"/>
   <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>
   <uses-permission android:name="android.permission.WAKE_LOCK"/>
   <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
+  <!-- Solo per la telecamera, e solo con "Telecamera attiva" sullo schermo (Telecamera.java). -->
+  <uses-permission android:name="android.permission.CAMERA"/>
+  <uses-permission android:name="android.permission.RECORD_AUDIO"/>
+  <uses-feature android:name="android.hardware.camera" android:required="false"/>
   <!-- http semplice: Home Assistant sta sulla rete di casa. -->
   <application android:label="Pannello" android:icon="@drawable/icona"
       android:theme="@style/Pannello" android:allowBackup="false"
@@ -25,5 +29,6 @@
       </intent-filter>
     </activity>
     <service android:name=".Notte" android:exported="false"/>
+    <service android:name=".Telecamera" android:exported="false"/>
   </application>
 </manifest>

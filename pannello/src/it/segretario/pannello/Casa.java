@@ -53,17 +53,46 @@ class Casa {
                 chiave, corpo);
     }
 
+    /** Aspetta che qualcuno apra la telecamera in Home Assistant (al massimo circa 25 secondi). */
+    static boolean qualcunoGuarda(String indirizzo, String chiave) throws Exception {
+        return guarda(chiama(indirizzo + "/api/telecamera_pannello/attesa", chiave, new JSONObject()));
+    }
+
+    /** Manda audio e immagine; risponde se c'e' ancora qualcuno che guarda. */
+    static boolean diretta(String indirizzo, String chiave, byte[] audio, byte[] foto) throws Exception {
+        ByteArrayOutputStream corpo = new ByteArrayOutputStream(4 + audio.length + foto.length);
+        for (int i = 24; i >= 0; i -= 8) corpo.write(audio.length >> i);
+        corpo.write(audio);
+        corpo.write(foto);
+        return guarda(chiama(indirizzo + "/api/telecamera_pannello/diretta", chiave,
+                "application/octet-stream", corpo.toByteArray(), 5000));
+    }
+
+    static void finita(String indirizzo, String chiave, String motivo) throws Exception {
+        chiama(indirizzo + "/api/telecamera_pannello/fine", chiave, new JSONObject().put("motivo", motivo));
+    }
+
+    private static boolean guarda(String risposta) throws Exception {
+        return new JSONObject(risposta).getBoolean("guarda");
+    }
+
     private static String chiama(String url, String chiave, JSONObject corpo) throws Exception {
+        return chiama(url, chiave, "application/json", corpo.toString().getBytes("UTF-8"), 45000);
+    }
+
+    private static String chiama(String url, String chiave, String tipo, byte[] corpo, int attesa)
+            throws Exception {
         HttpURLConnection c = (HttpURLConnection) new URL(url).openConnection();
         try {
             c.setInstanceFollowRedirects(false); // la chiave non deve finire altrove
             c.setConnectTimeout(4000);
-            c.setReadTimeout(45000);
+            c.setReadTimeout(attesa);
             c.setRequestProperty("Authorization", "Bearer " + chiave);
             c.setRequestMethod("POST");
-            c.setRequestProperty("Content-Type", "application/json");
+            c.setRequestProperty("Content-Type", tipo);
             c.setDoOutput(true);
-            c.getOutputStream().write(corpo.toString().getBytes("UTF-8"));
+            c.setFixedLengthStreamingMode(corpo.length);
+            c.getOutputStream().write(corpo);
             if (c.getResponseCode() != 200) throw new Rifiuto("risposta " + c.getResponseCode());
             InputStream in = c.getInputStream();
             ByteArrayOutputStream tutto = new ByteArrayOutputStream();

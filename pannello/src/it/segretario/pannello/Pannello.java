@@ -10,16 +10,22 @@ import android.hardware.SensorEvent;
 import android.hardware.SensorEventListener;
 import android.hardware.SensorManager;
 import android.content.pm.ActivityInfo;
+import android.graphics.Canvas;
+import android.graphics.Color;
+import android.graphics.drawable.GradientDrawable;
 import android.net.ConnectivityManager;
 import android.net.NetworkInfo;
 import android.os.BatteryManager;
 import android.os.Bundle;
+import android.view.Gravity;
 import android.view.View;
 import android.view.WindowManager;
 import android.webkit.JavascriptInterface;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
+import android.widget.FrameLayout;
+import android.widget.TextView;
 import java.io.File;
 import java.io.RandomAccessFile;
 import java.util.concurrent.ExecutorService;
@@ -33,7 +39,13 @@ public class Pannello extends Activity implements SensorEventListener {
     private SharedPreferences memoria;
     /** In comune con Notte, che lo segue a schermo spento. */
     static final Movimento movimento = new Movimento();
-    static Pannello aperto;
+    static volatile Pannello aperto;
+    /** Vero solo mentre "Telecamera attiva" e' davvero disegnato sullo schermo: senza, niente riprese. */
+    static volatile boolean avvisoVisto;
+    private TextView avviso;
+    volatile boolean inVista;
+    private boolean buioChiesto;
+    private float luceChiesta = 0.35f;
     private final ExecutorService fuori = Executors.newCachedThreadPool();
 
     @Override
@@ -68,7 +80,10 @@ public class Pannello extends Activity implements SensorEventListener {
             }
         });
         web.addJavascriptInterface(new Telefono(), "Telefono");
-        setContentView(web);
+        FrameLayout tutto = new FrameLayout(this);
+        tutto.addView(web);
+        tutto.addView(creaAvviso());
+        setContentView(tutto);
         web.loadUrl(PAGINA);
         schermoIntero();
     }
@@ -76,6 +91,9 @@ public class Pannello extends Activity implements SensorEventListener {
     @Override
     protected void onResume() {
         super.onResume();
+        inVista = true;
+        avviso.invalidate();
+        startService(new Intent(this, Telecamera.class));
         importaCasa();
         pagina("window.risveglio && risveglio()");
         SensorManager sm = (SensorManager) getSystemService(SENSOR_SERVICE);
@@ -86,6 +104,9 @@ public class Pannello extends Activity implements SensorEventListener {
     @Override
     protected void onPause() {
         super.onPause();
+        inVista = false;
+        avvisoVisto = false;
+        Telecamera.spegniSubito(); // l'avviso non si vede piu': basta riprendere
         ((SensorManager) getSystemService(SENSOR_SERVICE)).unregisterListener(this);
     }
 
@@ -98,6 +119,57 @@ public class Pannello extends Activity implements SensorEventListener {
 
     @Override
     public void onAccuracyChanged(Sensor s, int precisione) { }
+
+    /** Sta sopra la pagina e non dipende da lei, cosi' un errore nella pagina non puo' nasconderlo. */
+    private View creaAvviso() {
+        avviso = new TextView(this) {
+            @Override
+            protected void onDraw(Canvas c) {
+                super.onDraw(c);
+                if (inVista) avvisoVisto = true;
+            }
+        };
+        float dp = getResources().getDisplayMetrics().density;
+        android.text.SpannableString testo = new android.text.SpannableString("\u25CF  Telecamera attiva");
+        testo.setSpan(new android.text.style.ForegroundColorSpan(0xFFFF3B30), 0, 1, 0);
+        avviso.setText(testo);
+        avviso.setTextColor(Color.WHITE);
+        avviso.setTextSize(android.util.TypedValue.COMPLEX_UNIT_DIP, 18);
+        avviso.setPadding((int) (18 * dp), (int) (8 * dp), (int) (18 * dp), (int) (8 * dp));
+        GradientDrawable sfondo = new GradientDrawable();
+        sfondo.setColor(0xF0201014);
+        sfondo.setStroke((int) dp, 0xFFFF3B30);
+        sfondo.setCornerRadius(24 * dp);
+        avviso.setBackground(sfondo);
+        avviso.setVisibility(View.GONE);
+        FrameLayout.LayoutParams dove = new FrameLayout.LayoutParams(FrameLayout.LayoutParams.WRAP_CONTENT,
+                FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.TOP | Gravity.CENTER_HORIZONTAL);
+        dove.topMargin = (int) (6 * dp);
+        avviso.setLayoutParams(dove);
+        return avviso;
+    }
+
+    void avvisa(final boolean attiva) {
+        runOnUiThread(new Runnable() {
+            @Override
+            public void run() {
+                if (!attiva) avvisoVisto = false;
+                avviso.setVisibility(attiva ? View.VISIBLE : View.GONE);
+                avviso.invalidate();
+                regolaSchermo();
+            }
+        });
+    }
+
+    /** Con la telecamera attiva lo schermo resta acceso e leggibile, anche di notte o col telefono caldo. */
+    private void regolaSchermo() {
+        boolean attiva = avviso.getVisibility() == View.VISIBLE;
+        if (buioChiesto && !attiva) getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        else getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        WindowManager.LayoutParams p = getWindow().getAttributes();
+        p.screenBrightness = Math.max(attiva ? 0.35f : 0.01f, Math.min(1f, luceChiesta));
+        getWindow().setAttributes(p);
+    }
 
     void pagina(final String js) {
         runOnUiThread(new Runnable() {
@@ -254,8 +326,8 @@ public class Pannello extends Activity implements SensorEventListener {
             runOnUiThread(new Runnable() {
                 @Override
                 public void run() {
-                    if (buio) getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
-                    else getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+                    buioChiesto = buio;
+                    regolaSchermo();
                     Intent i = new Intent(Pannello.this, Notte.class);
                     if (notte) startService(i); else stopService(i); // il pannello e' in vista: si puo'
                 }
@@ -268,9 +340,8 @@ public class Pannello extends Activity implements SensorEventListener {
             runOnUiThread(new Runnable() {
                 @Override
                 public void run() {
-                    WindowManager.LayoutParams p = getWindow().getAttributes();
-                    p.screenBrightness = Math.max(0.01f, Math.min(1f, quanta));
-                    getWindow().setAttributes(p);
+                    luceChiesta = quanta;
+                    regolaSchermo();
                 }
             });
         }

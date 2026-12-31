@@ -25,6 +25,16 @@ Una piccola app Android per un telefono appeso al muro.
 Tipi ammessi: luci, interruttori, ventole, tapparelle, termostati, TV, scene, script e pulsanti.
 Serrature e allarmi no, di proposito: chiunque prenda in mano il telefono puo' toccare il pannello.
 
+## Telecamera e audio dal vivo (facoltativi)
+Con `telecamera_pannello` in Home Assistant (vedi `moduli/home-assistant`) la fotocamera frontale e il microfono
+si guardano dalla pagina "Telecamera". Partono quando la pagina si apre e si fermano quando si chiude.
+
+- **Mai di nascosto**: finche' riprende, sul pannello c'e' un pallino rosso con "Telecamera attiva". A schermo spento
+  lo schermo si accende; se l'avviso non puo' comparire, o sparisce, non si riprende.
+- Solo dal vivo, niente registrazioni. Il telefono non apre porte: e' lui a chiamare Home Assistant.
+- Si ferma da sola dopo 30 minuti o se la batteria arriva a 45 gradi.
+- Permessi, una volta: `adb shell pm grant it.segretario.pannello android.permission.CAMERA` e lo stesso con `RECORD_AUDIO`.
+
 ## Costruire e installare
 `pannello.apk` e' gia' pronto; costruirlo serve solo se cambi qualcosa (con una chiave tua).
 ```

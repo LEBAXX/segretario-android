@@ -65,23 +65,23 @@ public class Notte extends Service implements SensorEventListener {
 
     @Override
     public int onStartCommand(Intent i, int flag, int id) {
-        startForeground(1, notifica());
+        startForeground(1, notifica(this, "notte", "Notte", "Schermo spento per la notte",
+                "Si riaccende prendendo in mano il telefono"));
         return START_STICKY;
     }
 
     /** I canali di notifica non sono nell'android.jar 23 con cui si compila: si passa dal nome. */
     @SuppressWarnings("deprecation")
-    private Notification notifica() {
-        Notification.Builder b = new Notification.Builder(this).setSmallIcon(R.drawable.icona)
-                .setContentTitle("Schermo spento per la notte")
-                .setContentText("Si riaccende prendendo in mano il telefono");
+    static Notification notifica(Context ctx, String id, String nome, String titolo, String testo) {
+        Notification.Builder b = new Notification.Builder(ctx).setSmallIcon(R.drawable.icona)
+                .setContentTitle(titolo).setContentText(testo);
         try {
             Class<?> canale = Class.forName("android.app.NotificationChannel");
             Object c = canale.getConstructor(String.class, CharSequence.class, int.class)
-                    .newInstance("notte", "Notte", 1); // 1: importanza minima, nessun suono
-            Object nm = getSystemService(NOTIFICATION_SERVICE);
+                    .newInstance(id, nome, 1); // 1: importanza minima, nessun suono
+            Object nm = ctx.getSystemService(NOTIFICATION_SERVICE);
             nm.getClass().getMethod("createNotificationChannel", canale).invoke(nm, c);
-            Notification.Builder.class.getMethod("setChannelId", String.class).invoke(b, "notte");
+            Notification.Builder.class.getMethod("setChannelId", String.class).invoke(b, id);
         } catch (Exception senzaCanali) {
             android.util.Log.w("Pannello", senzaCanali);
         }

@@ -1,0 +1,10 @@
+{
+  "domain": "telecamera_pannello",
+  "name": "Telecamera del pannello",
+  "codeowners": [],
+  "dependencies": ["http", "frontend", "panel_custom"],
+  "documentation": "https://github.com/LEBAXX/segretario-android",
+  "iot_class": "local_push",
+  "requirements": [],
+  "version": "0.1.0"
+}
