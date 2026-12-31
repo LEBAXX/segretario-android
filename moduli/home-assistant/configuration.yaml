@@ -1,0 +1,37 @@
+# Home Assistant leggero per un telefono Android (Termux + Debian).
+# Niente "default_config": bluetooth, usb, ricerca in rete e voce non servono
+# o non funzionano dentro Termux.
+homeassistant:
+  name: Casa
+  time_zone: Europe/Rome
+  unit_system: metric
+  currency: EUR
+  country: IT
+  language: it
+
+frontend:
+api:
+config:
+my:
+sun:
+webhook:
+mobile_app:
+logbook:
+history:
+
+recorder:
+  purge_keep_days: 7
+  commit_interval: 30
+
+logger:
+  default: warning
+
+automation: !include automations.yaml
+scene: !include scenes.yaml
+
+# "script" e "template" per i dispositivi che passano da Alexa
+script: !include alexa-script.yaml
+template: !include alexa-dispositivi.yaml
+
+# Il pannello mostra solo quello che sta in questo gruppo, in questo ordine
+group: !include pannello-gruppo.yaml

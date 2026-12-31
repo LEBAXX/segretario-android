@@ -1,0 +1,14 @@
+# Un blocco per ogni luce che solo Alexa sa comandare.
+# Il nome nella frase deve essere quello che usi a voce.
+# Alexa non dice se la luce è accesa davvero: lo stato è l'ultimo comando dato da qui.
+- light:
+    - name: Esempio salotto
+      unique_id: alexa_esempio_salotto
+      turn_on:
+        - action: script.alexa_comando
+          data:
+            testo: accendi esempio salotto
+      turn_off:
+        - action: script.alexa_comando
+          data:
+            testo: spegni esempio salotto

@@ -1,0 +1,10 @@
+{
+  "domain": "alexa_casa",
+  "name": "Alexa Casa",
+  "codeowners": [],
+  "dependencies": ["alexa_devices"],
+  "documentation": "https://github.com/LEBAXX/segretario-android",
+  "iot_class": "cloud_polling",
+  "requirements": [],
+  "version": "0.1.0"
+}
