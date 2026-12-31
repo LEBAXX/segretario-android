@@ -91,7 +91,10 @@ button:active{background:#28505a}
 #testa{padding:0;gap:calc(4*var(--u))}
 #testa b{font-size:calc(12*var(--u))}
 #esito:empty{display:none}
-.griglia{grid-template-columns:repeat(12,1fr)}
+#stanze{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-auto-flow:dense;column-gap:calc(2.6*var(--u));align-content:start}
+#stanze section{grid-column:span var(--n)}
+#stanze .vuoto{grid-column:1/-1}
+.griglia{grid-template-columns:repeat(calc(3*var(--n)),minmax(0,1fr))}
 .cosa{grid-column:span 3}
 .cosa.doppia{grid-column:span 4}
 .cosa{min-height:calc(23*var(--u))}
@@ -102,7 +105,8 @@ button:active{background:#28505a}
 .tasti .invio{background:var(--arancio);color:#1d1207}
 .cosa .n,.imp .t{line-height:1.2;padding-bottom:.08em}
 #stanze{margin-top:calc(2*var(--u))}
-#stanze h2:first-child{margin-top:0}
+#stanze section:first-child h2{margin-top:0}
+@media (orientation:landscape){#stanze h2{margin:0 0 calc(1.6*var(--u))}#stanze{row-gap:calc(3*var(--u))}}
 </style>
 </head>
 <body>

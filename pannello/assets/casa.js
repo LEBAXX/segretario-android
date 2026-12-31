@@ -1,6 +1,6 @@
 'use strict';
 /* Comandi della casa, tramite Home Assistant. Si aprono prendendo in mano il telefono o toccandolo. */
-const casa = {cose: [], errore: 'da collegare', mano: false, tocco: 0, firma: '', invio: new Map()};
+const casa = {cose: [], errore: 'da collegare', mano: false, tocco: 0, firma: '', invio: new Map(), dito: false, scorre: 0};
 const attese = new Map();
 let numero = 0;
 
@@ -152,7 +152,13 @@ function mostraCasa() {
   try { mostraStato(); } catch (e) { console.error(e); }
   const cose = casa.cose.filter(c => !c.pc);
   const firma = JSON.stringify([casa.errore, cose, [...casa.invio]]);
-  if (firma === casa.firma) return; // niente di nuovo: non si ridisegna sotto il dito
+  if (firma === casa.firma) return;
+  // Mai ridisegnare sotto il dito: fermerebbe lo scorrimento o farebbe toccare il tasto sbagliato.
+  if (casa.dito || Date.now() - casa.scorre < 300) {
+    clearTimeout(casa.dopo);
+    casa.dopo = setTimeout(mostraCasa, 300);
+    return;
+  }
   casa.firma = firma;
   const box = $('stanze'), alto = box.scrollTop;
   box.replaceChildren();
@@ -175,7 +181,13 @@ function mostraCasa() {
     const g = crea('div', 'griglia'), l = unisci(gruppi.get(n));
     g.append(...l.filter(c => !larga(c)).map(c => c.voci ? insieme(c) : riquadro(c)),
       ...l.filter(c => c.regolabile && !c.presunto && c.stato === 'on').map(intensita), ...l.filter(larga).map(riquadro));
-    box.append(crea('h2', '', n), g);
+    const s = crea('section');
+    // In orizzontale le stanze piccole stanno affiancate: ognuna occupa le colonne che le servono, fino a 4.
+    let posti = 0;
+    for (const e of g.children) posti += e.classList.contains('larga') ? 2 : e.classList.contains('doppia') ? 4 / 3 : 1;
+    s.style.setProperty('--n', Math.min(4, Math.ceil(posti)));
+    s.append(crea('h2', '', n), g);
+    box.append(s);
   }
   box.scrollTop = alto;
 }
@@ -199,6 +211,10 @@ async function aggiornaImpegni() {
 function avviaCasa() {
   ogni(5 * MIN, aggiornaImpegni);
   $('tutto').addEventListener('click', () => apri(true));
+  for (const e of ['touchstart', 'touchend', 'touchcancel']) {
+    document.addEventListener(e, t => { casa.dito = t.touches.length > 0; }, {passive: true});
+  }
+  $('stanze').addEventListener('scroll', () => { casa.scorre = casa.tocco = Date.now(); }, {passive: true});
   $('chiudi').onclick = () => apri(false);
   document.addEventListener('pointerdown', () => { casa.tocco = Date.now(); });
   let ultimo = 0;
