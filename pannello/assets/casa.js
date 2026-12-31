@@ -40,7 +40,7 @@ async function aggiorna() {
 /* Un comando alla volta per dispositivo: Amazon rifiuta le raffiche, e la coda di Alexa puo' durare. */
 async function comanda(c, servizio, dati, nuovo) {
   if (casa.invio.has(c.id)) return;
-  const prima = {...c};
+  const prima = {...c}, partito = Date.now();
   giro++;
   casa.invio.set(c.id, servizio + JSON.stringify(dati));
   Object.assign(c, nuovo && typeof nuovo === 'object' ? nuovo : nuovo ? {stato: nuovo} : {});
@@ -56,7 +56,8 @@ async function comanda(c, servizio, dati, nuovo) {
       : e.message === 'rifiutato' && viaAlexa ? 'Alexa non ha accettato il comando, riprova tra poco'
       : c.nome + ': comando non riuscito';
   }
-  casa.invio.delete(c.id);
+  // "Invio…" resta almeno un attimo, altrimenti non si capisce se il tocco e' arrivato.
+  setTimeout(() => { casa.invio.delete(c.id); mostraCasa(); }, Math.max(0, 600 - (Date.now() - partito)));
   mostraCasa();
   // Tapparelle e PC ci mettono un po': si rilegge dopo un attimo.
   setTimeout(aggiorna, 1500);
