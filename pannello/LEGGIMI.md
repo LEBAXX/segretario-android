@@ -23,6 +23,7 @@ Tipi ammessi: luci, interruttori, ventole, tapparelle, termostati, TV, scene, sc
 Serrature e allarmi no, di proposito: chiunque prenda in mano il telefono puo' toccare il pannello.
 
 ## Costruire e installare
+`pannello.apk` e' gia' pronto; costruirlo serve solo se cambi qualcosa (con una chiave tua).
 ```
 CHIAVE=/percorso/fuori/dal/repo/pannello.jks bash costruisci.sh
 adb install -r pannello.apk
