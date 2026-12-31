@@ -14,3 +14,6 @@ alexa_comando:
       data:
         device_id: !secret alexa_echo
         text_command: "{{ testo }}"
+    # Amazon rifiuta i comandi troppo ravvicinati ("Too Many Requests")
+    - delay:
+        milliseconds: 1500
