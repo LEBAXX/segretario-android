@@ -8,7 +8,8 @@ Una piccola app Android per un telefono appeso al muro.
 - **Verso**: a riposo sempre orizzontale, da qualunque lato stia la presa USB; i comandi seguono
   come tieni il telefono, anche in verticale.
 - **Luce**: 25% a riposo, 60% in uso, 2% dalle 23 alle 7, minima se la batteria arriva a 42 °C.
-- **Meteo**: Open-Meteo.com, senza account. **Calendario**: quelli sincronizzati sul telefono, solo in lettura.
+- **Meteo**: Open-Meteo.com, senza account. **Calendario**: quelli sincronizzati
+  sul telefono o, se non ce ne sono, quelli di Home Assistant. Solo in lettura.
 
 ## Collegare Home Assistant
 1. In Home Assistant crea il gruppo `group.pannello` con le entita' da mostrare, nell'ordine voluto.

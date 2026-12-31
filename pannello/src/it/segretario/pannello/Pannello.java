@@ -241,6 +241,11 @@ public class Pannello extends Activity implements SensorEventListener {
             chiediCasa(n, entita, servizio, dati);
         }
 
+        @JavascriptInterface
+        public void casaImpegni(int n, String da, String a) {
+            chiediCasa(n, null, da, a);
+        }
+
         private void chiediCasa(final int n, final String entita, final String servizio, final String dati) {
             fuori.execute(new Runnable() {
                 @Override
@@ -250,8 +255,9 @@ public class Pannello extends Activity implements SensorEventListener {
                     String chiave = memoria.getString("casaChiave", null);
                     try {
                         if (url == null) errore = "da collegare";
-                        else if (entita == null) testo = Casa.stati(url, chiave);
-                        else Casa.comanda(url, chiave, entita, servizio, dati);
+                        else if (entita != null) Casa.comanda(url, chiave, entita, servizio, dati);
+                        else if (servizio != null) testo = Casa.impegni(url, chiave, servizio, dati);
+                        else testo = Casa.stati(url, chiave);
                     } catch (Exception e) {
                         errore = "non risponde";
                     }

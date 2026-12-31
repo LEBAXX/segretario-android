@@ -119,8 +119,10 @@ function nomeGiorno(a, adesso) {
 function mostraImpegni() {
   const box = $('impegni'), r = tel ? JSON.parse(tel.impegni()) : {};
   box.replaceChildren();
-  const avviso = !r.permesso ? 'Calendario: permesso da dare'
-    : !r.calendari ? 'Nessun calendario sul telefono' : '';
+  // Prima i calendari del telefono; se non ce ne sono, quelli di Home Assistant.
+  const daCasa = !r.calendari && casa.calendario && Date.now() - casa.calendario.quando < 6 * ORA;
+  if (daCasa) Object.assign(r, casa.calendario, {permesso: true});
+  const avviso = r.calendari ? '' : r.permesso === false ? 'Calendario: permesso da dare' : 'Nessun calendario collegato';
   if (avviso) { box.append(crea('div', 'vuoto', avviso)); return; }
   const adesso = new Date(), lista = prepara(r.lista, adesso);
   if (!lista.length) { box.append(crea('div', 'vuoto', 'Nessun impegno nei prossimi 14 giorni')); return; }

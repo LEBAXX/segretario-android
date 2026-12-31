@@ -138,7 +138,24 @@ function mostraCasa() {
   box.scrollTop = alto;
 }
 
+/* Calendario di Home Assistant: serve solo se il telefono non ne ha di suoi. */
+function traduci(e) {
+  const g = !!e.start.date;
+  return {titolo: e.summary || '', dove: e.location || '', giorno: g, // "date" da sola vale mezzanotte UTC
+    inizio: Date.parse(g ? e.start.date : e.start.dateTime), fine: Date.parse(g ? e.end.date : e.end.dateTime)};
+}
+async function aggiornaImpegni() {
+  if (JSON.parse(tel.impegni()).calendari) return;
+  const da = new Date(), a = new Date(da.getTime() + 14 * 24 * ORA);
+  try {
+    const r = JSON.parse(await chiedi(n => tel.casaImpegni(n, da.toISOString(), a.toISOString())));
+    casa.calendario = {calendari: r.calendari, lista: r.lista.map(traduci), quando: Date.now()};
+    mostraImpegni();
+  } catch (e) { /* si riprova al prossimo giro; per 6 ore valgono gli ultimi impegni letti */ }
+}
+
 function avviaCasa() {
+  ogni(5 * MIN, aggiornaImpegni);
   $('tutto').addEventListener('click', () => apri(true));
   $('chiudi').onclick = () => apri(false);
   document.addEventListener('pointerdown', () => { casa.tocco = Date.now(); });
