@@ -13,7 +13,7 @@ Una piccola app Android per un telefono appeso al muro.
    La stanza e' l'area dell'entita'. Chi ha `assumed_state` (per esempio via Alexa) riceve due tasti,
    Accendi e Spegni, perche' lo stato vero non si conosce.
 2. Se vuoi il PC, aggiungi al gruppo un interruttore di nome `switch.pc` che lo accende e lo spegne.
-3. Crea un token di accesso a lunga durata (Profilo, Sicurezza) e lancia `collega-casa.ps1`:
+3. Con un utente amministratore crea un token di accesso a lunga durata (Profilo, Sicurezza) e lancia `collega-casa.ps1`:
    lo inserisce l'utente, non si vede e non passa da Claude.
 
 Tipi ammessi: luci, interruttori, ventole, tapparelle, termostati, TV, scene, script e pulsanti.
