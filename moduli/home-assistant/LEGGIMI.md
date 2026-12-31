@@ -14,8 +14,9 @@ Configurazione provata su Linux con Home Assistant 2026.12.4 e un'Alexa finta. *
 | `configuration.yaml` | configurazione leggera |
 | `alexa-script.yaml` | manda una frase ad Alexa |
 | `alexa-dispositivi.yaml` | una luce per ogni dispositivo che passa da Alexa |
+| `pannello-gruppo.yaml` | cosa mostra il pannello, e in che ordine |
 
-Il pannello mostra le entità con etichetta `pannello`, raggruppate per stanza (area), e usa come PC l'interruttore con etichetta `pc`. Etichette e stanze si assegnano dalle impostazioni di Home Assistant.
+Il pannello divide i dispositivi per stanza (area), che si assegna dalle impostazioni di Home Assistant.
 
 Serve anche `secrets.yaml` (da non pubblicare) con `alexa_echo: <id dell'Echo>`.
 
