@@ -6,7 +6,7 @@ Home Assistant sul telefono, accanto ad Alexa. Ognuno dei due funziona da solo: 
 - **Dispositivi che solo Alexa sa comandare**: Home Assistant manda ad Alexa la frase che diresti a voce, con l'integrazione ufficiale [Alexa Devices](https://www.home-assistant.io/integrations/alexa_devices). Per questi servono internet e Alexa, e lo stato mostrato è solo l'ultimo comando dato da Home Assistant.
 
 ## Stato
-Configurazione provata su Linux con Home Assistant 2026.12.4 e un'Alexa finta. **Non ancora provata su un telefono né con un Echo vero.**
+Configurazione provata su Linux con Home Assistant 2026.12.4 e un'Alexa finta. Su un Realme 8 5G Home Assistant si installa e riparte dopo un riavvio; **i comandi a un Echo vero non sono ancora provati.**
 
 ## File
 | File | A cosa serve |
@@ -24,5 +24,6 @@ Serve anche `secrets.yaml` (da non pubblicare) con `alexa_echo: <id dell'Echo>`.
 Lo inserisce l'utente nella pagina di Home Assistant, mai Claude. L'account Amazon deve avere la verifica in due passaggi con **app di autenticazione** come metodo preferito: gli SMS non bastano.
 
 ## Da sapere
+- Le impostazioni di accesso (`http`, per esempio il blocco dopo troppe password sbagliate) si cambiano dall'interfaccia: Home Assistant 2026.12 non le tiene dal file.
 - L'installazione "Core" usata su Termux non è più supportata ufficialmente da Home Assistant.
 - Staccato dalla corrente, Android può sospendere Termux: va provato sul telefono vero.
