@@ -38,5 +38,3 @@ scene: !include scenes.yaml
 script: !include alexa-script.yaml
 template: !include alexa-dispositivi.yaml
 
-# Il pannello mostra solo quello che sta in questo gruppo
-group: !include pannello-gruppo.yaml

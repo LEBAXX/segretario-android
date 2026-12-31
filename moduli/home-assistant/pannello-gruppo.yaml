@@ -1,4 +1,0 @@
-pannello:
-  name: Pannello
-  entities:
-    - light.esempio_salotto
