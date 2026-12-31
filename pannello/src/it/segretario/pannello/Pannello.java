@@ -38,7 +38,7 @@ public class Pannello extends Activity implements SensorEventListener {
     private WebView web;
     private SharedPreferences memoria;
     private final Movimento movimento = new Movimento();
-    private final ExecutorService fuori = Executors.newFixedThreadPool(3);
+    private final ExecutorService fuori = Executors.newCachedThreadPool();
 
     @Override
     protected void onCreate(Bundle stato) {
@@ -258,6 +258,10 @@ public class Pannello extends Activity implements SensorEventListener {
                         else if (entita != null) Casa.comanda(url, chiave, entita, servizio, dati);
                         else if (servizio != null) testo = Casa.impegni(url, chiave, servizio, dati);
                         else testo = Casa.stati(url, chiave);
+                    } catch (Casa.Rifiuto e) {
+                        errore = "rifiutato";
+                    } catch (java.net.SocketTimeoutException e) {
+                        errore = "tempo";
                     } catch (Exception e) {
                         errore = "non risponde";
                     }

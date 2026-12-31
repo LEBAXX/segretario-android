@@ -16,6 +16,11 @@ import org.json.JSONObject;
  * La chiave di accesso resta qui: la pagina non la vede mai.
  */
 class Casa {
+    /** Home Assistant ha risposto, ma il comando non e' riuscito. */
+    static class Rifiuto extends IOException {
+        Rifiuto(String m) { super(m); }
+    }
+
     /** Niente serrature ne' allarmi: chiunque prenda in mano il telefono puo' toccare il pannello. */
     static final List<String> TIPI = Arrays.asList("light", "switch", "input_boolean", "fan",
             "cover", "climate", "scene", "script", "media_player", "button", "input_button");
@@ -69,7 +74,7 @@ class Casa {
         try {
             c.setInstanceFollowRedirects(false); // la chiave non deve finire altrove
             c.setConnectTimeout(4000);
-            c.setReadTimeout(20000);
+            c.setReadTimeout(corpo == null ? 10000 : 45000);
             c.setRequestProperty("Authorization", "Bearer " + chiave);
             if (corpo != null) {
                 c.setRequestMethod("POST");
@@ -77,7 +82,7 @@ class Casa {
                 c.setDoOutput(true);
                 c.getOutputStream().write(corpo.toString().getBytes("UTF-8"));
             }
-            if (c.getResponseCode() != 200) throw new IOException("risposta " + c.getResponseCode());
+            if (c.getResponseCode() != 200) throw new Rifiuto("risposta " + c.getResponseCode());
             InputStream in = c.getInputStream();
             ByteArrayOutputStream tutto = new ByteArrayOutputStream();
             byte[] pezzo = new byte[8192];

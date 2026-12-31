@@ -1,6 +1,6 @@
 'use strict';
 /* Comandi della casa, tramite Home Assistant. Si aprono prendendo in mano il telefono o toccandolo. */
-const casa = {cose: [], errore: 'da collegare', mano: false, tocco: 0, firma: ''};
+const casa = {cose: [], errore: 'da collegare', mano: false, tocco: 0, firma: '', invio: new Map()};
 const attese = new Map();
 let numero = 0;
 
@@ -37,9 +37,12 @@ async function aggiorna() {
   }
   mostraCasa();
 }
+/* Un comando alla volta per dispositivo: Amazon rifiuta le raffiche, e la coda di Alexa puo' durare. */
 async function comanda(c, servizio, dati, nuovo) {
+  if (casa.invio.has(c.id)) return;
   const prima = {...c};
   giro++;
+  casa.invio.set(c.id, servizio + JSON.stringify(dati));
   Object.assign(c, nuovo && typeof nuovo === 'object' ? nuovo : nuovo ? {stato: nuovo} : {});
   $('esito').textContent = '';
   mostraCasa();
@@ -47,23 +50,26 @@ async function comanda(c, servizio, dati, nuovo) {
     await chiedi(n => tel.casaComando(n, c.id, servizio, JSON.stringify(dati)));
   } catch (e) {
     Object.assign(c, prima);
-    $('esito').textContent = c.nome + ': comando non riuscito';
-    mostraCasa();
+    const viaAlexa = c.presunto || c.id.startsWith('script.');
+    // Mai reinviare da soli: il comando potrebbe essere arrivato lo stesso.
+    $('esito').textContent = e.message === 'tempo' ? c.nome + ': nessuna risposta, controlla prima di riprovare'
+      : e.message === 'rifiutato' && viaAlexa ? 'Alexa non ha accettato il comando, riprova tra poco'
+      : c.nome + ': comando non riuscito';
   }
+  casa.invio.delete(c.id);
+  mostraCasa();
   // Tapparelle e PC ci mettono un po': si rilegge dopo un attimo.
   setTimeout(aggiorna, 1500);
 }
 
 const PAROLE = {on: 'Accesa', off: 'Spenta', open: 'Aperta', closed: 'Chiusa', opening: 'Si apre', closing: 'Si chiude',
   heat: 'Caldo', cool: 'Freddo', heat_cool: 'Automatico', auto: 'Automatico', dry: 'Deumidifica', fan_only: 'Ventola'};
-function tasto(testo, f, nome) {
-  const b = crea('button', '', testo);
+function tasto(c, testo, servizio, dati, nuovo, nome) {
+  const inCorso = casa.invio.get(c.id), questo = inCorso === servizio + JSON.stringify(dati);
+  const b = crea('button', questo ? 'invio' : '', questo ? 'Invio…' : testo);
   if (nome) b.setAttribute('aria-label', nome);
-  b.onclick = () => { // un lampo arancione: con Alexa non c'e' altro segno che il tocco e' arrivato
-    b.classList.add('fatto');
-    setTimeout(() => b.classList.remove('fatto'), 700);
-    f();
-  };
+  b.disabled = inCorso !== undefined || c.stato === 'unavailable';
+  b.onclick = () => comanda(c, servizio, dati, nuovo);
   return b;
 }
 function riquadro(c) {
@@ -80,6 +86,7 @@ function riquadro(c) {
   if (!fuori && (tipo === 'media_player' || tipo !== 'light' && (c.stato === 'on' || c.stato === 'off'))) parola = acceso ? 'Attivo' : 'Spento';
   if (tipo === 'light' && acceso && c.regolabile && c.luce) parola += ', ' + Math.max(1, Math.round(c.luce / 2.55)) + '%';
   if (tipo === 'climate' && !fuori && c.gradi != null) parola += ', ora ' + String(c.gradi).replace('.', ',') + '°';
+  if (casa.invio.has(c.id) && azione) parola = 'Invio…';
   if (!fuori && c.presunto && larga) parola = '';
   if (!larga) {
     e.append(crea('div', 'n', c.nome), crea('div', 's', parola));
@@ -93,16 +100,17 @@ function riquadro(c) {
   e.append(t);
   if (fuori) return e;
   if (alBuio) k.append(
-    tasto('Accendi', () => comanda(c, 'turn_on', {})),
-    tasto('Spegni', () => comanda(c, 'turn_off', {})));
+    tasto(c, 'Accendi', 'turn_on', {}),
+    tasto(c, 'Spegni', 'turn_off', {}));
   else if (tipo === 'cover') k.append(
-    tasto('Apri', () => comanda(c, 'open_cover', {}, 'opening')),
-    tasto('Ferma', () => comanda(c, 'stop_cover', {})),
-    tasto('Chiudi', () => comanda(c, 'close_cover', {}, 'closing')));
+    tasto(c, 'Apri', 'open_cover', {}, 'opening'),
+    tasto(c, 'Ferma', 'stop_cover', {}),
+    tasto(c, 'Chiudi', 'close_cover', {}, 'closing'));
   else if (c.scelti != null) {
-    const vai = d => () => comanda(c, 'set_temperature', {temperature: c.scelti + d}, {scelti: c.scelti + d});
+    const verso = (testo, d, nome) =>
+      tasto(c, testo, 'set_temperature', {temperature: c.scelti + d}, {scelti: c.scelti + d}, nome);
     const v = crea('button', '', String(c.scelti).replace('.', ',') + '°'); v.disabled = true;
-    k.append(tasto('−', vai(-.5), 'Meno caldo'), v, tasto('+', vai(.5), 'Più caldo'));
+    k.append(verso('−', -.5, 'Meno caldo'), v, verso('+', .5, 'Più caldo'));
   }
   e.append(k);
   return e;
@@ -122,9 +130,7 @@ function unisci(cose) {
 function insieme(g) {
   const e = crea('div', 'cosa ' + (g.voci.length > 2 ? 'larga' : 'doppia')), k = crea('div', 'tasti');
   for (const {cosa, testo} of g.voci) {
-    const b = tasto(testo, () => comanda(cosa, 'turn_on', {}), g.nome + ': ' + testo);
-    b.disabled = cosa.stato === 'unavailable';
-    k.append(b);
+    k.append(tasto(cosa, testo, 'turn_on', {}, null, g.nome + ': ' + testo));
   }
   e.append(crea('div', 'n', g.nome), k);
   return e;
@@ -136,15 +142,15 @@ const genere = c => TITOLI[c.id.split('.')[0]] || (c.nome.startsWith('Termostato
 function intensita(c) {
   const e = crea('div', 'cosa larga'), k = crea('div', 'tasti');
   e.append(crea('div', 'n', 'Intensità ' + c.nome));
-  for (const p of [10, 40, 70, 100]) k.append(tasto(p + '%', () =>
-    comanda(c, 'turn_on', {brightness_pct: p}, {stato: 'on', luce: p * 2.55})));
+  for (const p of [10, 40, 70, 100]) k.append(
+    tasto(c, p + '%', 'turn_on', {brightness_pct: p}, {stato: 'on', luce: p * 2.55}));
   e.append(k);
   return e;
 }
 function mostraCasa() {
   try { mostraStato(); } catch (e) { console.error(e); }
   const cose = casa.cose.filter(c => !c.pc);
-  const firma = JSON.stringify([casa.errore, cose]);
+  const firma = JSON.stringify([casa.errore, cose, [...casa.invio]]);
   if (firma === casa.firma) return; // niente di nuovo: non si ridisegna sotto il dito
   casa.firma = firma;
   const box = $('stanze'), alto = box.scrollTop;
