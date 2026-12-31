@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Pannello</title>
+<style>
+@font-face{font-family:BC;font-weight:400;src:url(bc400.woff2)}
+@font-face{font-family:BC;font-weight:500;src:url(bc500.woff2)}
+@font-face{font-family:BC;font-weight:600;src:url(bc600.woff2)}
+:root{--fondo:#0e2529;--vano:#15343a;--riga:#28505680;--chiaro:#f1ebdd;--spento:#9db5b3;--arancio:#ff9a4d;--verde:#7fdc9a;--rosso:#ff7a66}
+*{box-sizing:border-box;margin:0}
+html,body{height:100%;overflow:hidden;background:var(--fondo);color:var(--chiaro);
+  font:400 5vw/1.2 BC,sans-serif;user-select:none;-webkit-user-select:none}
+/* Unita' di misura: vw, cosi' riempie qualunque telefono in verticale */
+#tutto{height:100%;padding:10vw 5vw 5vw;display:flex;flex-direction:column;transition:transform 2s}
+.spento{color:var(--spento)}
+#ora{display:flex;justify-content:space-between;align-items:stretch}
+#cifre{font-weight:600;font-size:52vw;line-height:.76;letter-spacing:-.01em;font-variant-numeric:tabular-nums;padding:3vw 0 4vw}
+#cifre div+div{color:var(--arancio);margin-top:3.5vw}
+#data{display:flex;flex-direction:column;justify-content:space-between;text-align:right;padding:3vw 0 4vw;line-height:1}
+#data b{display:block;font-weight:500;font-size:24vw;line-height:.8;margin:2.5vw 0 2vw}
+#data span{font-size:6.4vw;display:block}
+#adesso b{font-size:17vw}
+#adesso span{font-size:5.4vw;max-width:36vw;margin-left:auto}
+.vano{background:var(--vano);border-radius:1.6vw;padding:3.4vw 4vw;margin-top:2.6vw}
+#ore{display:flex;justify-content:space-between;text-align:center}
+#ore b{display:block;font-weight:500;font-size:7.6vw;line-height:1.1}
+#ore span{display:block;font-size:4.4vw}
+#ore .acqua{color:#8fcdf0;min-height:1.2em}
+#impegni{flex:1;min-height:0;overflow:hidden;display:flex;flex-direction:column;justify-content:flex-start}
+.imp{display:grid;grid-template-columns:20vw 1fr;column-gap:3vw;padding:2.3vw 0;border-top:1px solid var(--riga);align-items:baseline}
+.imp:first-child{border:0;padding-top:0}
+.imp .q{line-height:1.05}
+.imp .q b{font-weight:600;font-size:6.6vw;display:block;font-variant-numeric:tabular-nums}
+.imp .q span,.imp .d{font-size:4.4vw;color:var(--spento)}
+.imp .t{font-size:6.2vw;font-weight:500;line-height:1.1;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.imp .d{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.imp.ora .q b{color:var(--arancio)}
+.vuoto{margin:auto 0;font-size:6vw;color:var(--spento)}
+#pc{display:flex;align-items:center;gap:3.4vw}
+#pc .led{width:4vw;height:4vw;border-radius:50%;background:#355;flex:none}
+#pc.si .led{background:var(--verde);box-shadow:0 0 4vw #7fdc9a90}
+#pc b{font-weight:600;font-size:6.6vw;line-height:1.05;display:block}
+#pc .dx{margin-left:auto;text-align:right;font-size:4.4vw;color:var(--spento)}
+#pc .male{color:var(--rosso)}
+#misure{display:flex;gap:4vw;margin-left:auto}
+#misure div{width:15vw;font-size:4.4vw;color:var(--spento)}
+#misure b{color:var(--chiaro)}
+#misure i{display:block;height:1.2vw;border-radius:1vw;background:#0e2529;overflow:hidden;margin-top:1vw}
+#misure i::after{content:"";display:block;height:100%;width:var(--p);background:var(--arancio)}
+#fonte{font-size:3vw;color:var(--spento);text-align:right;margin-top:1.6vw}
+</style>
+</head>
+<body>
+<div id="tutto">
+  <section id="ora">
+    <div id="cifre"><div id="hh"></div><div id="mm"></div></div>
+    <div id="data">
+      <div><span id="settimana"></span><b id="giorno"></b><span id="mese"></span></div>
+      <div id="adesso"></div>
+    </div>
+  </section>
+  <section id="ore" class="vano"></section>
+  <section id="impegni" class="vano"></section>
+  <section id="pc" class="vano"></section>
+  <div id="fonte">Meteo: Open-Meteo.com</div>
+</div>
+<script src="pannello.js"></script>
+</body>
+</html>
