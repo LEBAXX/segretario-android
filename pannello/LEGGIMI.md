@@ -1,13 +1,21 @@
-# Pannello da scrivania
+# Pannello da muro
 
-Una piccola app Android che trasforma il telefono in un pannello sempre acceso: ora, meteo,
-prossimi impegni e stato del PC. Non ha bisogno di Termux, del bot o di programmi sul PC.
+Una piccola app Android per un telefono appeso al muro.
 
-- **Meteo**: Open-Meteo.com, senza account. Il luogo si imposta all'avvio (sotto).
-- **Calendario**: legge i calendari sincronizzati sul telefono, solo in lettura.
-- **PC acceso/spento**: guarda se il cavo USB porta dati, quindi il telefono deve stare collegato al PC.
-- **Luce**: 40% di giorno, 12% a PC spento, 2% dalle 23 alle 7, minima se la batteria supera 42 °C.
-  Un tocco la alza per un minuto.
+- **A riposo**: ora, data, meteo, prossimi impegni e una riga per il PC.
+- **Preso in mano, o toccato**: i comandi della casa. Torna a riposo 20 secondi dopo l'ultimo tocco
+  se il telefono e' al suo posto, 2 minuti se e' ancora in mano.
+- **Luce**: 25% a riposo, 60% in uso, 2% dalle 23 alle 7, minima se la batteria arriva a 42 °C.
+- **Meteo**: Open-Meteo.com, senza account. **Calendario**: quelli sincronizzati sul telefono, solo in lettura.
+
+## Collegare Home Assistant
+1. In Home Assistant crea l'etichetta `pannello` e mettila sulle entita' da mostrare. La stanza e' l'area.
+2. Per il PC, crea l'etichetta `pc` e mettila su un interruttore che lo accende e lo spegne.
+3. Crea un token di accesso a lunga durata (Profilo, Sicurezza) e lancia `collega-casa.ps1`:
+   lo inserisce l'utente, non si vede e non passa da Claude.
+
+Tipi ammessi: luci, interruttori, ventole, tapparelle, termostati, scene, script e pulsanti.
+Serrature e allarmi no, di proposito: chiunque prenda in mano il telefono puo' toccare il pannello.
 
 ## Costruire e installare
 ```

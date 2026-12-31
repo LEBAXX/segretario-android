@@ -21,23 +21,23 @@ function orologio() {
   $('settimana').textContent = d.toLocaleDateString('it-IT', {weekday: 'long'});
   $('giorno').textContent = d.getDate();
   $('mese').textContent = d.toLocaleDateString('it-IT', {month: 'long'});
+  $('oretta').textContent = oraMin(d);
   // Sposta tutto di qualche pixel ogni minuto, per non lasciare aloni sullo schermo.
   const m = d.getMinutes();
   $('tutto').style.transform = `translate(${m % 5 - 2}px,${Math.floor(m / 5) % 5 - 2}px)`;
   regolaLuce(d);
 }
 
-/* Luce: bassa di notte, a PC spento o se il telefono scalda. Un tocco la alza per un minuto. */
-function luceGiusta(d, s, toccato) {
+/* Luce: piena mentre si usa, media a riposo, minima di notte o se il telefono scalda. */
+function luceGiusta(d, s, inUso) {
   const notte = d.getHours() >= 23 || d.getHours() < 7;
   if (s.gradi >= 42) return 0.05;
-  if (toccato) return 0.5;
-  if (notte) return 0.02;
-  return s.pc === false ? 0.12 : 0.4;
+  if (inUso) return notte ? 0.2 : 0.6;
+  return notte ? 0.02 : 0.25;
 }
 let luceOra = -1;
 function regolaLuce(d) {
-  const l = luceGiusta(d, stato, Date.now() < toccoFino);
+  const l = luceGiusta(d, stato, Date.now() < toccoFino || document.body.classList.contains('comandi'));
   if (l !== luceOra) { luceOra = l; if (tel) tel.luce(l); }
 }
 document.addEventListener('pointerdown', () => {
@@ -138,34 +138,36 @@ function mostraImpegni() {
   }
 }
 
-/* ---------- PC e telefono ---------- */
-function daQuanto(ms) {
-  const m = Math.floor(ms / MIN);
-  if (m < 1) return 'da poco';
-  if (m < 60) return 'da ' + m + ' min';
-  const h = Math.floor(m / 60);
-  return h < 48 ? 'da ' + h + ' h' + (m % 60 ? ' ' + m % 60 + ' min' : '') : 'da ' + Math.floor(h / 24) + ' giorni';
-}
+/* ---------- Riga in basso: PC (se Home Assistant lo conosce) e telefono ---------- */
+let confermaFino = 0;
 function mostraStato() {
   stato = tel ? JSON.parse(tel.stato()) : {};
-  const box = $('pc'), t = crea('div'), dx = crea('div', 'dx');
-  box.className = 'vano' + (stato.pc ? ' si' : '');
-  t.append(crea('b', '', stato.pc ? 'PC acceso' : 'PC spento'),
-    crea('span', 'spento', daQuanto(Date.now() - stato.pcDa)));
-  box.replaceChildren(crea('div', 'led'), t);
-  if (stato.misure && stato.pc) { // solo se sul PC c'e' un programma che le manda
-    const m = crea('div'); m.id = 'misure';
-    for (const [n, v] of Object.entries(stato.misure)) {
-      const d = crea('div', '', n + ' '), i = crea('i');
-      d.append(crea('b', '', v + '%'), i); i.style.setProperty('--p', v + '%'); m.append(d);
-    }
-    box.append(m);
-  } else {
-    dx.append(crea('div', stato.rete ? '' : 'male', stato.rete ? 'Wi-Fi ok' : 'Senza rete'),
-      crea('div', stato.gradi >= 42 ? 'male' : '', 'Telefono ' + Math.round(stato.gradi) + '°'
-        + (stato.corrente ? '' : ', a batteria ' + stato.carica + '%')));
-    box.append(dx);
+  const box = $('pc'), t = crea('div'), pc = casa.cose.find(c => c.pc);
+  const caldo = stato.gradi >= 42;
+  const telefono = 'Telefono ' + Math.round(stato.gradi) + '°' + (stato.corrente ? '' : ', batteria ' + stato.carica + '%');
+  const acceso = casa.cose.filter(c => !c.pc && c.id.startsWith('light.') && c.stato === 'on').length;
+  const luci = casa.errore ? 'Casa ' + casa.errore : acceso === 0 ? 'Luci spente' : acceso === 1 ? '1 luce accesa' : acceso + ' luci accese';
+  const sotto = !stato.rete ? 'Senza rete' : caldo ? 'Telefono caldo, ' + Math.round(stato.gradi) + '°' : '';
+  box.className = 'vano' + (pc && pc.stato === 'on' ? ' si' : '');
+  if (!pc || casa.errore) {
+    t.append(crea('b', '', luci), crea('span', sotto ? 'male' : 'spento', sotto || telefono));
+    box.replaceChildren(t);
+    return;
   }
+  const si = pc.stato === 'on', noto = si || pc.stato === 'off', conferma = Date.now() < confermaFino;
+  t.append(crea('b', '', !noto ? 'PC non raggiungibile' : si ? 'PC acceso' : 'PC spento'),
+    crea('span', sotto ? 'male' : 'spento', sotto || luci));
+  box.replaceChildren(crea('div', 'led'), t);
+  if (!noto) return;
+  const b = crea('button', '', !si ? 'Accendi' : conferma ? 'Tocca ancora' : 'Spegni');
+  b.onclick = e => {
+    e.stopPropagation(); // non deve aprire i comandi della casa
+    // Spegnere il PC chiede due tocchi: un dito distratto non deve far perdere lavoro.
+    if (si && !conferma) confermaFino = Date.now() + 5e3;
+    else { confermaFino = 0; comanda(pc, si ? 'turn_off' : 'turn_on', {}, si ? 'off' : 'on'); }
+    mostraStato();
+  };
+  box.append(b);
 }
 
 /* Un errore in un riquadro non deve fermare gli altri. */
@@ -174,6 +176,7 @@ function ogni(ms, f) {
   giro(); setInterval(giro, ms);
 }
 document.fonts.ready.then(() => {
+  avviaCasa();
   ogni(5e3, mostraStato);
   ogni(1e3, orologio);
   ogni(MIN, mostraImpegni);

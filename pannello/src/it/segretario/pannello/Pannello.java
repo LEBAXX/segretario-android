@@ -6,6 +6,10 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
 import android.content.SharedPreferences;
+import android.hardware.Sensor;
+import android.hardware.SensorEvent;
+import android.hardware.SensorEventListener;
+import android.hardware.SensorManager;
 import android.content.pm.PackageManager;
 import android.database.Cursor;
 import android.net.ConnectivityManager;
@@ -20,14 +24,20 @@ import android.webkit.JavascriptInterface;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
+import java.io.File;
+import java.io.RandomAccessFile;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
-/** Pannello da scrivania: una pagina locale a tutto schermo, sempre accesa. */
-public class Pannello extends Activity {
+/** Pannello da muro: una pagina locale a tutto schermo, sempre accesa. */
+public class Pannello extends Activity implements SensorEventListener {
     private static final String PAGINA = "file:///android_asset/index.html";
     private WebView web;
     private SharedPreferences memoria;
+    private final Movimento movimento = new Movimento();
+    private final ExecutorService fuori = Executors.newFixedThreadPool(3);
 
     @Override
     protected void onCreate(Bundle stato) {
@@ -63,6 +73,54 @@ public class Pannello extends Activity {
         setContentView(web);
         web.loadUrl(PAGINA);
         schermoIntero();
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        importaCasa();
+        SensorManager sm = (SensorManager) getSystemService(SENSOR_SERVICE);
+        sm.registerListener(this, sm.getDefaultSensor(Sensor.TYPE_ACCELEROMETER),
+                SensorManager.SENSOR_DELAY_UI);
+    }
+
+    @Override
+    protected void onPause() {
+        super.onPause();
+        ((SensorManager) getSystemService(SENSOR_SERVICE)).unregisterListener(this);
+    }
+
+    @Override
+    public void onSensorChanged(SensorEvent e) {
+        if (movimento.misura(e.values[0], e.values[1], e.values[2], e.timestamp / 1000000L)) {
+            pagina("inMano(" + movimento.inMano + ")");
+        }
+    }
+
+    @Override
+    public void onAccuracyChanged(Sensor s, int precisione) { }
+
+    private void pagina(final String js) {
+        runOnUiThread(new Runnable() {
+            @Override
+            public void run() { web.evaluateJavascript(js, null); }
+        });
+    }
+
+    /** Il file lo scrive collega-casa.ps1. Si legge una volta, poi si cancella. */
+    private void importaCasa() {
+        File f = new File(getExternalFilesDir(null), "casa.json");
+        if (!f.exists()) return;
+        try {
+            RandomAccessFile r = new RandomAccessFile(f, "r");
+            byte[] b = new byte[(int) r.length()];
+            r.readFully(b);
+            r.close();
+            JSONObject o = new JSONObject(new String(b, "UTF-8").trim());
+            memoria.edit().putString("casaUrl", o.getString("url").replaceAll("/+$", ""))
+                    .putString("casaChiave", o.getString("chiave")).apply();
+        } catch (Exception fileSbagliato) { /* resta il collegamento di prima */ }
+        f.delete();
     }
 
     /** adb shell am start -n .../.Pannello --es luogo "Roma" --es lat 41.9 --es lon 12.5 */
@@ -118,19 +176,6 @@ public class Pannello extends Activity {
         @JavascriptInterface
         public String stato() throws Exception {
             JSONObject o = new JSONObject();
-            // Il cavo USB "dati" e' connesso solo se dall'altra parte c'e' un PC acceso:
-            // un caricatore, o un PC spento che da' solo corrente, risulta scollegato.
-            Intent usb = registerReceiver(null,
-                    new IntentFilter("android.hardware.usb.action.USB_STATE"));
-            boolean pc = usb != null && usb.getBooleanExtra("connected", false)
-                    && usb.getBooleanExtra("configured", false);
-            if (!memoria.contains("pc") || memoria.getBoolean("pc", false) != pc) {
-                memoria.edit().putBoolean("pc", pc)
-                        .putLong("pcDa", System.currentTimeMillis()).apply();
-            }
-            o.put("pc", pc);
-            o.put("pcDa", memoria.getLong("pcDa", 0));
-
             Intent b = registerReceiver(null, new IntentFilter(Intent.ACTION_BATTERY_CHANGED));
             if (b != null) {
                 o.put("gradi", b.getIntExtra(BatteryManager.EXTRA_TEMPERATURE, 0) / 10.0);
@@ -182,6 +227,37 @@ public class Pannello extends Activity {
             }
             o.put("lista", lista);
             return o.toString();
+        }
+
+        /** Risponde chiamando casaRisposta(n, errore, testo). */
+        @JavascriptInterface
+        public void casaStati(int n) {
+            chiediCasa(n, null, null, null);
+        }
+
+        @JavascriptInterface
+        public void casaComando(int n, String entita, String servizio, String dati) {
+            chiediCasa(n, entita, servizio, dati);
+        }
+
+        private void chiediCasa(final int n, final String entita, final String servizio, final String dati) {
+            fuori.execute(new Runnable() {
+                @Override
+                public void run() {
+                    String errore = "", testo = "";
+                    String url = memoria.getString("casaUrl", null);
+                    String chiave = memoria.getString("casaChiave", null);
+                    try {
+                        if (url == null) errore = "da collegare";
+                        else if (entita == null) testo = Casa.stati(url, chiave);
+                        else Casa.comanda(url, chiave, entita, servizio, dati);
+                    } catch (Exception e) {
+                        errore = "non risponde";
+                    }
+                    pagina("casaRisposta(" + n + "," + JSONObject.quote(errore) + ","
+                            + JSONObject.quote(testo) + ")");
+                }
+            });
         }
 
         /** Luminosita' della sola finestra del pannello, da 0.01 a 1. */

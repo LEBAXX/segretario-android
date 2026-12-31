@@ -38,17 +38,37 @@ html,body{height:100%;overflow:hidden;background:var(--fondo);color:var(--chiaro
 .imp .d{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .imp.ora .q b{color:var(--arancio)}
 .vuoto{margin:auto 0;font-size:6vw;color:var(--spento)}
-#pc{display:flex;align-items:center;gap:3.4vw}
-#pc .led{width:4vw;height:4vw;border-radius:50%;background:#355;flex:none}
-#pc.si .led{background:var(--verde);box-shadow:0 0 4vw #7fdc9a90}
+#pc{display:flex;align-items:center;gap:3.4vw;min-height:19vw}
+.led{width:4vw;height:4vw;border-radius:50%;background:#355;flex:none}
+.si .led{background:var(--verde);box-shadow:0 0 4vw #7fdc9a90}
 #pc b{font-weight:600;font-size:6.6vw;line-height:1.05;display:block}
 #pc .dx{margin-left:auto;text-align:right;font-size:4.4vw;color:var(--spento)}
-#pc .male{color:var(--rosso)}
-#misure{display:flex;gap:4vw;margin-left:auto}
-#misure div{width:15vw;font-size:4.4vw;color:var(--spento)}
-#misure b{color:var(--chiaro)}
-#misure i{display:block;height:1.2vw;border-radius:1vw;background:#0e2529;overflow:hidden;margin-top:1vw}
-#misure i::after{content:"";display:block;height:100%;width:var(--p);background:var(--arancio)}
+.male{color:var(--rosso)!important}
+button{font:inherit;color:inherit;background:#0e2529;border:0;border-radius:1.6vw;min-height:13vw;padding:0 4.5vw;-webkit-tap-highlight-color:transparent}
+button:active{background:#28505a}
+#pc button{margin-left:auto;font-size:5.4vw;font-weight:500}
+/* Comandi della casa */
+#casa{display:none;height:100%;flex-direction:column;padding:10vw 5vw 5vw}
+.comandi #casa{display:flex}
+.comandi #tutto{display:none}
+#testa{display:flex;justify-content:space-between;align-items:center;padding:2vw 0 3vw}
+#testa b{font-weight:600;font-size:15vw;line-height:1;font-variant-numeric:tabular-nums}
+#testa button{background:var(--vano);font-size:5.4vw}
+#esito{font-size:5vw;min-height:1.2em}
+#stanze{flex:1;overflow-y:auto;overscroll-behavior:contain}
+#stanze::-webkit-scrollbar{display:none}
+#stanze h2{font-weight:500;font-size:6vw;color:var(--spento);margin:4vw 0 2.4vw}
+.griglia{display:grid;grid-template-columns:1fr 1fr;gap:2.6vw}
+.cosa{background:var(--vano);border-radius:1.6vw;padding:3.4vw;min-height:25vw;display:flex;flex-direction:column;justify-content:space-between;text-align:left;min-width:0}
+.cosa .n{font-size:5.8vw;font-weight:500;line-height:1.08;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.cosa .s{font-size:4.6vw;color:var(--spento);margin-top:1.4vw}
+.cosa.acceso{background:var(--arancio);color:#1d1207}
+.cosa.acceso .s{color:#4b2a0c}
+.cosa.larga{grid-column:1/-1;min-height:0}
+.cosa.assente{opacity:.45}
+.tasti{display:flex;gap:2vw;margin-top:3vw}
+.tasti button{flex:1;padding:0;font-size:5.4vw;font-weight:500}
+.testo{display:flex;justify-content:space-between;align-items:baseline;gap:3vw}
 #fonte{font-size:3vw;color:var(--spento);text-align:right;margin-top:1.6vw}
 </style>
 </head>
@@ -66,6 +86,12 @@ html,body{height:100%;overflow:hidden;background:var(--fondo);color:var(--chiaro
   <section id="pc" class="vano"></section>
   <div id="fonte">Meteo: Open-Meteo.com</div>
 </div>
+<main id="casa">
+  <div id="testa"><b id="oretta"></b><button id="chiudi">Chiudi</button></div>
+  <div id="esito" class="male"></div>
+  <div id="stanze"></div>
+</main>
 <script src="pannello.js"></script>
+<script src="casa.js"></script>
 </body>
 </html>

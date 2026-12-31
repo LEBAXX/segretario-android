@@ -1,0 +1,144 @@
+'use strict';
+/* Comandi della casa, tramite Home Assistant. Si aprono prendendo in mano il telefono o toccandolo. */
+const casa = {cose: [], errore: 'da collegare', mano: false, tocco: 0, firma: ''};
+const attese = new Map();
+let numero = 0;
+
+window.casaRisposta = (n, errore, testo) => {
+  const a = attese.get(n); attese.delete(n);
+  if (a) errore ? a.no(new Error(errore)) : a.si(testo);
+};
+const chiedi = f => new Promise((si, no) => { attese.set(++numero, {si, no}); f(numero); });
+
+const comandiAperti = () => document.body.classList.contains('comandi');
+function apri(si) {
+  if (si === comandiAperti()) return;
+  document.body.classList.toggle('comandi', si);
+  casa.tocco = Date.now();
+  if (si) { $('stanze').scrollTop = 0; $('esito').textContent = ''; aggiorna(); }
+  orologio();
+}
+window.inMano = si => { casa.mano = si; if (si) apri(true); };
+
+/* Si torna a riposo 20 s dopo l'ultimo tocco se il telefono e' al suo posto, 2 min se e' in mano. */
+const daChiudere = (adesso, tocco, mano) => adesso - tocco > (mano ? 120e3 : 20e3);
+
+let giro = 0;
+async function aggiorna() {
+  const mio = ++giro;
+  try {
+    const lista = JSON.parse(await chiedi(n => tel.casaStati(n)));
+    if (mio !== giro) return; // nel frattempo e' partito un comando: questi stati sono vecchi
+    casa.cose = lista; casa.errore = '';
+  } catch (e) {
+    if (mio !== giro) return;
+    casa.errore = e.message === 'da collegare' ? e.message : 'non risponde';
+  }
+  mostraCasa();
+}
+async function comanda(c, servizio, dati, nuovo) {
+  const prima = {...c};
+  giro++;
+  Object.assign(c, nuovo && typeof nuovo === 'object' ? nuovo : nuovo ? {stato: nuovo} : {});
+  $('esito').textContent = '';
+  mostraCasa();
+  try {
+    await chiedi(n => tel.casaComando(n, c.id, servizio, JSON.stringify(dati)));
+  } catch (e) {
+    Object.assign(c, prima);
+    $('esito').textContent = c.nome + ': comando non riuscito';
+    mostraCasa();
+  }
+  // Tapparelle e PC ci mettono un po': si rilegge dopo un attimo.
+  setTimeout(aggiorna, 1500);
+}
+
+const PAROLE = {on: 'Accesa', off: 'Spenta', open: 'Aperta', closed: 'Chiusa', opening: 'Si apre', closing: 'Si chiude',
+  heat: 'Caldo', cool: 'Freddo', heat_cool: 'Automatico', auto: 'Automatico', dry: 'Deumidifica', fan_only: 'Ventola'};
+function tasto(testo, f, nome) {
+  const b = crea('button', '', testo);
+  if (nome) b.setAttribute('aria-label', nome);
+  b.onclick = f;
+  return b;
+}
+function riquadro(c) {
+  const tipo = c.id.split('.')[0], assente = c.stato === 'unavailable' || c.stato === 'unknown';
+  const azione = ['scene', 'script', 'button', 'input_button'].includes(tipo);
+  const larga = tipo === 'cover' || tipo === 'climate';
+  const acceso = c.stato === 'on' && !azione;
+  // Le scene mai usate risultano "unknown": sono comunque utilizzabili.
+  const fuori = c.stato === 'unavailable' || (assente && !azione);
+  const e = crea(larga ? 'div' : 'button', 'cosa' + (larga ? ' larga' : '') + (acceso ? ' acceso' : '') + (fuori ? ' assente' : ''));
+  let parola = fuori ? 'Non disponibile' : azione ? 'Avvia' : PAROLE[c.stato] || c.stato;
+  if (!fuori && tipo !== 'light' && (c.stato === 'on' || c.stato === 'off')) parola = acceso ? 'Attivo' : 'Spento';
+  if (tipo === 'light' && acceso && c.regolabile && c.luce) parola += ', ' + Math.max(1, Math.round(c.luce / 2.55)) + '%';
+  if (tipo === 'climate' && !fuori && c.gradi != null) parola += ', ora ' + String(c.gradi).replace('.', ',') + '°';
+  if (!larga) {
+    e.append(crea('div', 'n', c.nome), crea('div', 's', parola));
+    if (!fuori) e.onclick = () => azione
+      ? comanda(c, tipo.endsWith('button') ? 'press' : 'turn_on', {})
+      : comanda(c, acceso ? 'turn_off' : 'turn_on', {}, acceso ? 'off' : 'on');
+    return e;
+  }
+  const t = crea('div', 'testo'), k = crea('div', 'tasti');
+  t.append(crea('div', 'n', c.nome), crea('div', 's', parola));
+  e.append(t);
+  if (fuori) return e;
+  if (tipo === 'cover') k.append(
+    tasto('Apri', () => comanda(c, 'open_cover', {}, 'opening')),
+    tasto('Ferma', () => comanda(c, 'stop_cover', {})),
+    tasto('Chiudi', () => comanda(c, 'close_cover', {}, 'closing')));
+  else if (c.scelti != null) {
+    const vai = d => () => comanda(c, 'set_temperature', {temperature: c.scelti + d}, {scelti: c.scelti + d});
+    const v = crea('button', '', String(c.scelti).replace('.', ',') + '°'); v.disabled = true;
+    k.append(tasto('−', vai(-.5), 'Meno caldo'), v, tasto('+', vai(.5), 'Più caldo'));
+  }
+  e.append(k);
+  return e;
+}
+/* Luci regolabili: una riga di intensita' sotto la griglia della stanza, solo se accese. */
+function intensita(c) {
+  const e = crea('div', 'cosa larga'), k = crea('div', 'tasti');
+  e.append(crea('div', 'n', 'Intensità ' + c.nome));
+  for (const p of [10, 40, 70, 100]) k.append(tasto(p + '%', () =>
+    comanda(c, 'turn_on', {brightness_pct: p}, {stato: 'on', luce: p * 2.55})));
+  e.append(k);
+  return e;
+}
+function mostraCasa() {
+  try { mostraStato(); } catch (e) { console.error(e); }
+  const cose = casa.cose.filter(c => !c.pc);
+  const firma = JSON.stringify([casa.errore, cose]);
+  if (firma === casa.firma) return; // niente di nuovo: non si ridisegna sotto il dito
+  casa.firma = firma;
+  const box = $('stanze'), alto = box.scrollTop;
+  box.replaceChildren();
+  if (casa.errore || !cose.length) {
+    box.append(crea('div', 'vuoto', casa.errore ? 'Home Assistant ' + casa.errore
+      : 'Nessun dispositivo con etichetta "pannello"'));
+    return;
+  }
+  const stanze = new Map();
+  for (const c of cose) stanze.set(c.stanza, [...(stanze.get(c.stanza) || []), c]);
+  const nomi = [...stanze.keys()].sort((a, b) => !a - !b || a.localeCompare(b, 'it'));
+  for (const n of nomi) {
+    const g = crea('div', 'griglia'), l = stanze.get(n).sort((a, b) => a.nome.localeCompare(b.nome, 'it'));
+    const larga = c => /^(cover|climate)\./.test(c.id);
+    g.append(...l.filter(c => !larga(c)).map(riquadro),
+      ...l.filter(c => c.regolabile && c.stato === 'on').map(intensita), ...l.filter(larga).map(riquadro));
+    box.append(crea('h2', '', n || (nomi.length > 1 ? 'Altro' : 'Casa')), g);
+  }
+  box.scrollTop = alto;
+}
+
+function avviaCasa() {
+  $('tutto').addEventListener('click', () => apri(true));
+  $('chiudi').onclick = () => apri(false);
+  document.addEventListener('pointerdown', () => { casa.tocco = Date.now(); });
+  let ultimo = 0;
+  ogni(1e3, () => {
+    const adesso = Date.now();
+    if (comandiAperti() && daChiudere(adesso, casa.tocco, casa.mano)) apri(false);
+    if (adesso - ultimo >= (comandiAperti() ? 3e3 : 30e3)) { ultimo = adesso; aggiorna(); }
+  });
+}
