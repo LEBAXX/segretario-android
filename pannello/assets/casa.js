@@ -16,13 +16,19 @@ function apri(si) {
   document.body.classList.toggle('comandi', si);
   casa.tocco = Date.now();
   tel.ruota(si);
-  if (si) { $('stanze').scrollTop = 0; $('esito').textContent = ''; aggiorna(); }
+  if (si) { $('stanze').scrollTop = 0; aggiorna(); } else svegliaFino = 0;
   orologio();
 }
 window.inMano = si => { casa.mano = si; if (si) apri(true); };
 
 /* Si torna a riposo 20 s dopo l'ultimo tocco se il telefono e' al suo posto, 2 min se e' in mano. */
 const daChiudere = (adesso, tocco, mano) => adesso - tocco > (mano ? 120e3 : 20e3);
+
+function avvisa(testo) {
+  $('esito').textContent = testo;
+  clearTimeout(casa.avviso);
+  casa.avviso = setTimeout(() => { $('esito').textContent = ''; }, 6e3);
+}
 
 let giro = 0;
 async function aggiorna() {
@@ -44,7 +50,6 @@ async function comanda(c, servizio, dati, nuovo) {
   giro++;
   casa.invio.set(c.id, servizio + JSON.stringify(dati));
   Object.assign(c, nuovo && typeof nuovo === 'object' ? nuovo : nuovo ? {stato: nuovo} : {});
-  $('esito').textContent = '';
   mostraCasa();
   try {
     await chiedi(n => tel.casaComando(n, c.id, servizio, JSON.stringify(dati)));
@@ -52,9 +57,9 @@ async function comanda(c, servizio, dati, nuovo) {
     Object.assign(c, prima);
     const viaAlexa = c.presunto || c.id.startsWith('script.');
     // Mai reinviare da soli: il comando potrebbe essere arrivato lo stesso.
-    $('esito').textContent = e.message === 'tempo' ? c.nome + ': nessuna risposta, controlla prima di riprovare'
+    avvisa(e.message === 'tempo' ? c.nome + ': nessuna risposta, controlla prima di riprovare'
       : e.message === 'rifiutato' && viaAlexa ? 'Alexa non ha accettato il comando, riprova tra poco'
-      : c.nome + ': comando non riuscito';
+      : c.nome + ': comando non riuscito');
   }
   // "Invio…" resta almeno un attimo, altrimenti non si capisce se il tocco e' arrivato.
   setTimeout(() => { casa.invio.delete(c.id); mostraCasa(); }, Math.max(0, 600 - (Date.now() - partito)));
@@ -73,6 +78,12 @@ function tasto(c, testo, servizio, dati, nuovo, nome) {
   b.onclick = () => comanda(c, servizio, dati, nuovo);
   return b;
 }
+/* Sotto il titolo "Bagno Leo" basta "Luce", non "Luce Bagno Leo". Se resta troppo poco ("Cucina 1") non si tocca. */
+function nomeCorto(c) {
+  if (!c.stanza) return c.nome;
+  const corto = c.nome.replace(c.stanza, '').replace(/\s+/g, ' ').trim();
+  return /[a-zà-ù]{3}/i.test(corto) ? corto : c.nome;
+}
 function riquadro(c) {
   const tipo = c.id.split('.')[0], assente = c.stato === 'unavailable' || c.stato === 'unknown';
   const azione = ['scene', 'script', 'button', 'input_button'].includes(tipo);
@@ -82,22 +93,24 @@ function riquadro(c) {
   const acceso = !azione && !alBuio && (tipo === 'media_player' ? !assente && !['off', 'standby'].includes(c.stato) : c.stato === 'on');
   // Le scene mai usate e i dispositivi via Alexa risultano "unknown": sono comunque utilizzabili.
   const fuori = c.stato === 'unavailable' || (assente && !azione && !c.presunto);
-  const e = crea(larga ? 'div' : 'button', 'cosa' + (alBuio ? ' doppia' : larga ? ' larga' : '') + (acceso ? ' acceso' : '') + (fuori ? ' assente' : ''));
+  const e = crea(larga ? 'div' : 'button', 'cosa' + (alBuio ? ' doppia' : larga ? ' larga' : '') + (acceso ? ' acceso' : '') + (fuori ? ' assente' : '') + (casa.invio.has(c.id) ? ' inviando' : ''));
   let parola = fuori ? 'Non disponibile' : azione ? 'Avvia' : PAROLE[c.stato] || c.stato;
-  if (!fuori && (tipo === 'media_player' || tipo !== 'light' && (c.stato === 'on' || c.stato === 'off'))) parola = acceso ? 'Attivo' : 'Spento';
-  if (tipo === 'light' && acceso && c.regolabile && c.luce) parola += ', ' + Math.max(1, Math.round(c.luce / 2.55)) + '%';
+  if (!fuori && (tipo === 'media_player' || tipo !== 'light' && (c.stato === 'on' || c.stato === 'off'))) parola = acceso ? 'Acceso' : 'Spento';
+  if (tipo === 'light' && acceso && c.regolabile && c.luce) parola += ', ' + percento(c) + '%';
   if (tipo === 'climate' && !fuori && c.gradi != null) parola += ', ora ' + String(c.gradi).replace('.', ',') + '°';
   if (casa.invio.has(c.id) && azione) parola = 'Invio…';
   if (!fuori && c.presunto && larga) parola = '';
   if (!larga) {
-    e.append(crea('div', 'n', c.nome), crea('div', 's', parola));
+    const t = crea('div');
+    t.append(crea('div', 'n', nomeCorto(c)), crea('div', 's', parola));
+    e.append(icona(iconaDi(c)), t);
     if (!fuori) e.onclick = () => azione
       ? comanda(c, tipo.endsWith('button') ? 'press' : 'turn_on', {})
       : comanda(c, acceso ? 'turn_off' : 'turn_on', {}, acceso ? 'off' : 'on');
     return e;
   }
   const t = crea('div', 'testo'), k = crea('div', 'tasti');
-  t.append(crea('div', 'n', c.nome), crea('div', 's', parola));
+  t.append(crea('div', 'n', nomeCorto(c)), crea('div', 's', parola));
   e.append(t);
   if (fuori) return e;
   if (alBuio) k.append(
@@ -139,17 +152,24 @@ function insieme(g) {
 const TITOLI = {light: 'Luci', switch: 'Prese e interruttori', cover: 'Tende e tapparelle', climate: 'Clima', media_player: 'TV e musica'};
 const genere = c => TITOLI[c.id.split('.')[0]] || (c.nome.startsWith('Termostato') ? 'Clima' : 'Altro');
 
-/* Luci regolabili: una riga di intensita' sotto la griglia della stanza, solo se accese. */
+const percento = c => Math.max(1, Math.round(c.luce / 2.55));
+/* Luci regolabili: un cursore d'intensita', solo se accese. */
 function intensita(c) {
-  const e = crea('div', 'cosa larga'), k = crea('div', 'tasti');
-  e.append(crea('div', 'n', 'Intensità ' + c.nome));
-  for (const p of [10, 40, 70, 100]) k.append(
-    tasto(c, p + '%', 'turn_on', {brightness_pct: p}, {stato: 'on', luce: p * 2.55}));
-  e.append(k);
+  const e = crea('div', 'cosa larga'), t = crea('div', 'testo'), r = crea('input'), v = crea('div', 's', percento(c) + '%');
+  t.append(crea('div', 'n', 'Intensità ' + c.nome), v);
+  r.type = 'range'; r.min = 5; r.max = 100; r.step = 5; r.value = percento(c);
+  r.setAttribute('aria-label', 'Intensità ' + c.nome);
+  r.disabled = casa.invio.has(c.id);
+  // La sfera arriva a filo dei bordi: il riempimento va fino al suo centro.
+  const riempi = () => { r.style.setProperty('--p', 5 + (r.value - 5) / 95 * 90 + '%'); v.textContent = r.value + '%'; };
+  riempi();
+  r.oninput = riempi;
+  r.onchange = () => comanda(c, 'turn_on', {brightness_pct: +r.value}, {stato: 'on', luce: r.value * 2.55}); // solo quando si lascia
+  e.append(t, r);
   return e;
 }
 function mostraCasa() {
-  try { mostraStato(); } catch (e) { console.error(e); }
+  try { mostraRiposo(); } catch (e) { console.error(e); }
   const cose = casa.cose.filter(c => !c.pc);
   const firma = JSON.stringify([casa.errore, cose, [...casa.invio]]);
   if (firma === casa.firma) return;
@@ -189,28 +209,13 @@ function mostraCasa() {
     s.append(crea('h2', '', n), g);
     box.append(s);
   }
+  box.append(crea('div', '', 'Meteo: Open-Meteo.com'));
+  box.lastChild.id = 'fonte';
   box.scrollTop = alto;
 }
 
-/* Calendario di Home Assistant: serve solo se il telefono non ne ha di suoi. */
-function traduci(e) {
-  const g = !!e.start.date;
-  return {titolo: e.summary || '', dove: e.location || '', giorno: g, // "date" da sola vale mezzanotte UTC
-    inizio: Date.parse(g ? e.start.date : e.start.dateTime), fine: Date.parse(g ? e.end.date : e.end.dateTime)};
-}
-async function aggiornaImpegni() {
-  if (JSON.parse(tel.impegni()).calendari) return;
-  const da = new Date(), a = new Date(da.getTime() + 14 * 24 * ORA);
-  try {
-    const r = JSON.parse(await chiedi(n => tel.casaImpegni(n, da.toISOString(), a.toISOString())));
-    casa.calendario = {calendari: r.calendari, lista: r.lista.map(traduci), quando: Date.now()};
-    mostraImpegni();
-  } catch (e) { /* si riprova al prossimo giro; per 6 ore valgono gli ultimi impegni letti */ }
-}
-
 function avviaCasa() {
-  ogni(5 * MIN, aggiornaImpegni);
-  $('tutto').addEventListener('click', () => apri(true));
+  $('riposo').addEventListener('click', () => apri(true));
   for (const e of ['touchstart', 'touchend', 'touchcancel']) {
     document.addEventListener(e, t => { casa.dito = t.touches.length > 0; }, {passive: true});
   }
@@ -221,6 +226,6 @@ function avviaCasa() {
   ogni(1e3, () => {
     const adesso = Date.now();
     if (comandiAperti() && daChiudere(adesso, casa.tocco, casa.mano)) apri(false);
-    if (adesso - ultimo >= (comandiAperti() ? 3e3 : 30e3)) { ultimo = adesso; aggiorna(); }
+    if (adesso - ultimo >= (comandiAperti() ? 3e3 : 15e3)) { ultimo = adesso; aggiorna(); }
   });
 }

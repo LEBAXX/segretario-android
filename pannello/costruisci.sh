@@ -16,7 +16,9 @@ if [ ! -f "$CHIAVE" ]; then
     -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Pannello"
 fi
 mkdir "$T/classi"
-javac -nowarn -source 8 -target 8 -bootclasspath "$JAR" -d "$T/classi" $(find src -name '*.java')
+mkdir "$T/gen"
+aapt package -f -m -J "$T/gen" -M AndroidManifest.xml -S res -I "$JAR"
+javac -nowarn -source 8 -target 8 -bootclasspath "$JAR" -d "$T/classi" $(find src "$T/gen" -name '*.java')
 dalvik-exchange --dex --min-sdk-version=26 --output="$T/classes.dex" "$T/classi"
 aapt package -f -M AndroidManifest.xml -S res -A assets -I "$JAR" -F "$T/a.apk"
 (cd "$T" && aapt add a.apk classes.dex >/dev/null)

@@ -1,7 +1,6 @@
 package it.segretario.pannello;
 
 import android.app.Activity;
-import android.content.ContentUris;
 import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
@@ -11,14 +10,10 @@ import android.hardware.SensorEvent;
 import android.hardware.SensorEventListener;
 import android.hardware.SensorManager;
 import android.content.pm.ActivityInfo;
-import android.content.pm.PackageManager;
-import android.database.Cursor;
 import android.net.ConnectivityManager;
 import android.net.NetworkInfo;
-import android.net.Uri;
 import android.os.BatteryManager;
 import android.os.Bundle;
-import android.provider.CalendarContract;
 import android.view.View;
 import android.view.WindowManager;
 import android.webkit.JavascriptInterface;
@@ -29,7 +24,6 @@ import java.io.File;
 import java.io.RandomAccessFile;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
-import org.json.JSONArray;
 import org.json.JSONObject;
 
 /** Pannello da muro: una pagina locale a tutto schermo, sempre accesa. */
@@ -37,12 +31,15 @@ public class Pannello extends Activity implements SensorEventListener {
     private static final String PAGINA = "file:///android_asset/index.html";
     private WebView web;
     private SharedPreferences memoria;
-    private final Movimento movimento = new Movimento();
+    /** In comune con Notte, che lo segue a schermo spento. */
+    static final Movimento movimento = new Movimento();
+    static Pannello aperto;
     private final ExecutorService fuori = Executors.newCachedThreadPool();
 
     @Override
     protected void onCreate(Bundle stato) {
         super.onCreate(stato);
+        aperto = this;
         memoria = getSharedPreferences("pannello", MODE_PRIVATE);
         leggiLuogo(getIntent());
 
@@ -58,7 +55,7 @@ public class Pannello extends Activity implements SensorEventListener {
         } catch (Exception senzaRitaglio) { /* Android 8: niente da fare */ }
 
         web = new WebView(this);
-        web.setBackgroundColor(0xFF0E2529);
+        web.setBackgroundColor(0xFF0A0E17);
         WebSettings s = web.getSettings();
         s.setJavaScriptEnabled(true);
         s.setDomStorageEnabled(true);
@@ -80,6 +77,7 @@ public class Pannello extends Activity implements SensorEventListener {
     protected void onResume() {
         super.onResume();
         importaCasa();
+        pagina("window.risveglio && risveglio()");
         SensorManager sm = (SensorManager) getSystemService(SENSOR_SERVICE);
         sm.registerListener(this, sm.getDefaultSensor(Sensor.TYPE_ACCELEROMETER),
                 SensorManager.SENSOR_DELAY_UI);
@@ -101,7 +99,7 @@ public class Pannello extends Activity implements SensorEventListener {
     @Override
     public void onAccuracyChanged(Sensor s, int precisione) { }
 
-    private void pagina(final String js) {
+    void pagina(final String js) {
         runOnUiThread(new Runnable() {
             @Override
             public void run() { web.evaluateJavascript(js, null); }
@@ -138,6 +136,7 @@ public class Pannello extends Activity implements SensorEventListener {
     @Override
     protected void onNewIntent(Intent i) {
         super.onNewIntent(i);
+        if (i.getBooleanExtra("provaNotte", false)) Notte.provaFino = System.currentTimeMillis() + 180000;
         if (i.getStringExtra("luogo") != null) {
             leggiLuogo(i);
             web.reload();
@@ -148,6 +147,12 @@ public class Pannello extends Activity implements SensorEventListener {
     public void onWindowFocusChanged(boolean attiva) {
         super.onWindowFocusChanged(attiva);
         if (attiva) schermoIntero();
+    }
+
+    @Override
+    protected void onDestroy() {
+        if (aperto == this) aperto = null;
+        super.onDestroy();
     }
 
     @Override
@@ -190,46 +195,6 @@ public class Pannello extends Activity implements SensorEventListener {
             return o.toString();
         }
 
-        /** Prossimi impegni; {"permesso":false} se manca il permesso, "calendari":0 se non ce ne sono. */
-        @JavascriptInterface
-        public String impegni() throws Exception {
-            JSONObject o = new JSONObject();
-            boolean si = checkSelfPermission(android.Manifest.permission.READ_CALENDAR)
-                    == PackageManager.PERMISSION_GRANTED;
-            o.put("permesso", si);
-            if (!si) return o.toString();
-
-            Cursor k = getContentResolver().query(CalendarContract.Calendars.CONTENT_URI,
-                    new String[]{"_id"}, "visible=1", null, null);
-            o.put("calendari", k == null ? 0 : k.getCount());
-            if (k != null) k.close();
-
-            long ora = System.currentTimeMillis();
-            Uri.Builder u = CalendarContract.Instances.CONTENT_URI.buildUpon();
-            // Un giorno indietro: gli impegni "tutto il giorno" sono salvati in ora UTC.
-            ContentUris.appendId(u, ora - 86400000L);
-            ContentUris.appendId(u, ora + 14 * 86400000L);
-            JSONArray lista = new JSONArray();
-            Cursor c = getContentResolver().query(u.build(),
-                    new String[]{"title", "begin", "end", "allDay", "eventLocation"},
-                    "visible=1 AND (eventStatus IS NULL OR eventStatus<>2)"
-                    + " AND (selfAttendeeStatus IS NULL OR selfAttendeeStatus<>2)", null, "begin ASC");
-            if (c != null) {
-                while (c.moveToNext() && lista.length() < 60) {
-                    JSONObject e = new JSONObject();
-                    e.put("titolo", c.isNull(0) ? "" : c.getString(0));
-                    e.put("inizio", c.getLong(1));
-                    e.put("fine", c.getLong(2));
-                    e.put("giorno", c.getInt(3) == 1);
-                    e.put("dove", c.isNull(4) ? "" : c.getString(4));
-                    lista.put(e);
-                }
-                c.close();
-            }
-            o.put("lista", lista);
-            return o.toString();
-        }
-
         /** Risponde chiamando casaRisposta(n, errore, testo). */
         @JavascriptInterface
         public void casaStati(int n) {
@@ -239,11 +204,6 @@ public class Pannello extends Activity implements SensorEventListener {
         @JavascriptInterface
         public void casaComando(int n, String entita, String servizio, String dati) {
             chiediCasa(n, entita, servizio, dati);
-        }
-
-        @JavascriptInterface
-        public void casaImpegni(int n, String da, String a) {
-            chiediCasa(n, null, da, a);
         }
 
         private void chiediCasa(final int n, final String entita, final String servizio, final String dati) {
@@ -256,7 +216,6 @@ public class Pannello extends Activity implements SensorEventListener {
                     try {
                         if (url == null) errore = "da collegare";
                         else if (entita != null) Casa.comanda(url, chiave, entita, servizio, dati);
-                        else if (servizio != null) testo = Casa.impegni(url, chiave, servizio, dati);
                         else testo = Casa.stati(url, chiave);
                     } catch (Casa.Rifiuto e) {
                         errore = "rifiutato";
@@ -279,6 +238,26 @@ public class Pannello extends Activity implements SensorEventListener {
                 public void run() {
                     setRequestedOrientation(libero ? ActivityInfo.SCREEN_ORIENTATION_FULL_SENSOR
                             : ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE);
+                }
+            });
+        }
+
+        @JavascriptInterface
+        public boolean eNotte() { return Notte.eNotte(); }
+
+        /**
+         * notte: siamo nelle ore di buio; buio: adesso lo schermo va spento.
+         * A schermo LCD il nero fa comunque luce: si lascia che Android lo spenga davvero.
+         */
+        @JavascriptInterface
+        public void notte(final boolean notte, final boolean buio) {
+            runOnUiThread(new Runnable() {
+                @Override
+                public void run() {
+                    if (buio) getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+                    else getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+                    Intent i = new Intent(Pannello.this, Notte.class);
+                    if (notte) startService(i); else stopService(i); // il pannello e' in vista: si puo'
                 }
             });
         }

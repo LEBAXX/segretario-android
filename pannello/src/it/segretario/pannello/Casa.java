@@ -5,10 +5,8 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
-import java.net.URLEncoder;
 import java.util.Arrays;
 import java.util.List;
-import org.json.JSONArray;
 import org.json.JSONObject;
 
 /**
@@ -55,33 +53,17 @@ class Casa {
                 chiave, corpo);
     }
 
-    /** Impegni dei calendari di Home Assistant, per i telefoni senza account Google. */
-    static String impegni(String indirizzo, String chiave, String da, String a) throws Exception {
-        JSONArray tutti = new JSONArray();
-        JSONArray calendari = new JSONArray(chiama(indirizzo + "/api/calendars", chiave, null));
-        String periodo = "?start=" + URLEncoder.encode(da, "UTF-8") + "&end=" + URLEncoder.encode(a, "UTF-8");
-        for (int i = 0; i < calendari.length(); i++) {
-            JSONArray l = new JSONArray(chiama(indirizzo + "/api/calendars/"
-                    + calendari.getJSONObject(i).getString("entity_id") + periodo, chiave, null));
-            for (int j = 0; j < l.length(); j++) tutti.put(l.getJSONObject(j));
-        }
-        return new JSONObject().put("calendari", calendari.length()).put("lista", tutti).toString();
-    }
-
-    /** Senza corpo e' una lettura (GET), altrimenti un POST. */
     private static String chiama(String url, String chiave, JSONObject corpo) throws Exception {
         HttpURLConnection c = (HttpURLConnection) new URL(url).openConnection();
         try {
             c.setInstanceFollowRedirects(false); // la chiave non deve finire altrove
             c.setConnectTimeout(4000);
-            c.setReadTimeout(corpo == null ? 10000 : 45000);
+            c.setReadTimeout(45000);
             c.setRequestProperty("Authorization", "Bearer " + chiave);
-            if (corpo != null) {
-                c.setRequestMethod("POST");
-                c.setRequestProperty("Content-Type", "application/json");
-                c.setDoOutput(true);
-                c.getOutputStream().write(corpo.toString().getBytes("UTF-8"));
-            }
+            c.setRequestMethod("POST");
+            c.setRequestProperty("Content-Type", "application/json");
+            c.setDoOutput(true);
+            c.getOutputStream().write(corpo.toString().getBytes("UTF-8"));
             if (c.getResponseCode() != 200) throw new Rifiuto("risposta " + c.getResponseCode());
             InputStream in = c.getInputStream();
             ByteArrayOutputStream tutto = new ByteArrayOutputStream();

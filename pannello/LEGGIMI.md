@@ -2,14 +2,15 @@
 
 Una piccola app Android per un telefono appeso al muro.
 
-- **A riposo**: ora, data, meteo, prossimi impegni e una riga per il PC.
-- **Preso in mano, o toccato**: i comandi della casa. Torna a riposo 20 secondi dopo l'ultimo tocco
+- **A riposo**: ora, data, meteo e le luci accese in casa. Toccandone una si spegne.
+- **Preso in mano, o toccato altrove**: i comandi della casa. Torna a riposo 20 secondi dopo l'ultimo tocco
   se il telefono e' al suo posto, 2 minuti se e' ancora in mano.
+- **Dalle 23 alle 10 lo schermo e' spento davvero** (su uno schermo LCD il nero farebbe comunque luce).
+  Si riaccende prendendo in mano il telefono o col tasto di accensione, poi torna buio. Gli orari sono
+  in `Notte.java`. Prova di 3 minuti a qualunque ora: `am start -n it.segretario.pannello/.Pannello --ez provaNotte true`.
 - **Verso**: a riposo sempre orizzontale, da qualunque lato stia la presa USB; i comandi seguono
   come tieni il telefono, anche in verticale.
-- **Luce**: 25% a riposo, 60% in uso, 2% dalle 23 alle 7, minima se la batteria arriva a 42 °C.
-- **Meteo**: Open-Meteo.com, senza account. **Calendario**: quelli sincronizzati
-  sul telefono o, se non ce ne sono, quelli di Home Assistant. Solo in lettura.
+- **Meteo**: Open-Meteo.com, senza account.
 
 ## Collegare Home Assistant
 1. In Home Assistant crea il gruppo `group.pannello` con le entita' da mostrare, nell'ordine voluto.
@@ -29,7 +30,7 @@ Serrature e allarmi no, di proposito: chiunque prenda in mano il telefono puo' t
 ```
 CHIAVE=/percorso/fuori/dal/repo/pannello.jks bash costruisci.sh
 adb install -r pannello.apk
-adb shell pm grant it.segretario.pannello android.permission.READ_CALENDAR
+adb shell dumpsys deviceidle whitelist +it.segretario.pannello
 adb shell "am start -n it.segretario.pannello/.Pannello --es luogo 'Roma' --es lat 41.9 --es lon 12.5"
 ```
 Per farlo ripartire da solo dopo un riavvio, impostarlo come schermata Home (annota prima quella attuale):
@@ -39,4 +40,4 @@ adb shell cmd package set-home-activity it.segretario.pannello/.Pannello
 ```
 Per tornare indietro: `set-home-activity` con la schermata annotata, poi `adb uninstall it.segretario.pannello`.
 
-Carattere: Barlow Condensed (SIL Open Font License, `assets/LICENZA-FONT.txt`).
+Carattere: Outfit (SIL Open Font License, `assets/LICENZA-FONT.txt`).
