@@ -145,8 +145,10 @@ function mostraStato() {
   const box = $('pc'), t = crea('div'), pc = casa.cose.find(c => c.pc);
   const caldo = stato.gradi >= 42;
   const telefono = 'Telefono ' + Math.round(stato.gradi) + '°' + (stato.corrente ? '' : ', batteria ' + stato.carica + '%');
-  const acceso = casa.cose.filter(c => !c.pc && c.id.startsWith('light.') && c.stato === 'on').length;
-  const luci = casa.errore ? 'Casa ' + casa.errore : acceso === 0 ? 'Luci spente' : acceso === 1 ? '1 luce accesa' : acceso + ' luci accese';
+  const acceso = casa.cose.filter(c => !c.pc && !c.presunto && c.id.startsWith('light.') && c.stato === 'on').length;
+  // Se qualche luce passa da Alexa il conto sarebbe falso: si dice solo che la casa e' collegata.
+  const buio = casa.cose.some(c => c.presunto && c.id.startsWith('light.')) || !casa.cose.some(c => c.id.startsWith('light.'));
+  const luci = casa.errore ? 'Casa ' + casa.errore : buio ? 'Casa collegata' : acceso === 0 ? 'Luci spente' : acceso === 1 ? '1 luce accesa' : acceso + ' luci accese';
   const sotto = !stato.rete ? 'Senza rete' : caldo ? 'Telefono caldo, ' + Math.round(stato.gradi) + '°' : '';
   box.className = 'vano' + (pc && pc.stato === 'on' ? ' si' : '');
   if (!pc || casa.errore) {

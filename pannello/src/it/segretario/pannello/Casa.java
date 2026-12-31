@@ -10,22 +10,22 @@ import java.util.List;
 import org.json.JSONObject;
 
 /**
- * Parla con Home Assistant. Mostra solo le entita' con etichetta "pannello" (stanze) e "pc".
+ * Parla con Home Assistant. Mostra solo le entita' del gruppo group.pannello; switch.pc e' il PC.
  * La chiave di accesso resta qui: la pagina non la vede mai.
  */
 class Casa {
     /** Niente serrature ne' allarmi: chiunque prenda in mano il telefono puo' toccare il pannello. */
     static final List<String> TIPI = Arrays.asList("light", "switch", "input_boolean", "fan",
-            "cover", "climate", "scene", "script", "button", "input_button");
+            "cover", "climate", "scene", "script", "media_player", "button", "input_button");
     static final List<String> SERVIZI = Arrays.asList("turn_on", "turn_off", "press",
             "open_cover", "close_cover", "stop_cover", "set_temperature");
 
     private static final String MODELLO =
         "{% set ns = namespace(l=[]) %}"
-        + "{% for e in (label_entities('pannello') + label_entities('pc')) | unique %}"
+        + "{% for e in state_attr('group.pannello','entity_id') or [] %}"
         + "{% set ns.l = ns.l + [{'id': e, 'nome': state_attr(e,'friendly_name') or e,"
         + "'stato': states(e), 'stanza': area_name(e) or '',"
-        + "'pc': e in label_entities('pc'),"
+        + "'presunto': state_attr(e,'assumed_state') == true,"
         + "'luce': state_attr(e,'brightness'),"
         + "'regolabile': (state_attr(e,'supported_color_modes') or []) | reject('eq','onoff') | list | count > 0,"
         + "'gradi': state_attr(e,'current_temperature'), 'scelti': state_attr(e,'temperature')}] %}"

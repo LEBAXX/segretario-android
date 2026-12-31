@@ -9,12 +9,14 @@ Una piccola app Android per un telefono appeso al muro.
 - **Meteo**: Open-Meteo.com, senza account. **Calendario**: quelli sincronizzati sul telefono, solo in lettura.
 
 ## Collegare Home Assistant
-1. In Home Assistant crea l'etichetta `pannello` e mettila sulle entita' da mostrare. La stanza e' l'area.
-2. Per il PC, crea l'etichetta `pc` e mettila su un interruttore che lo accende e lo spegne.
+1. In Home Assistant crea il gruppo `group.pannello` con le entita' da mostrare, nell'ordine voluto.
+   La stanza e' l'area dell'entita'. Chi ha `assumed_state` (per esempio via Alexa) riceve due tasti,
+   Accendi e Spegni, perche' lo stato vero non si conosce.
+2. Se vuoi il PC, aggiungi al gruppo un interruttore di nome `switch.pc` che lo accende e lo spegne.
 3. Crea un token di accesso a lunga durata (Profilo, Sicurezza) e lancia `collega-casa.ps1`:
    lo inserisce l'utente, non si vede e non passa da Claude.
 
-Tipi ammessi: luci, interruttori, ventole, tapparelle, termostati, scene, script e pulsanti.
+Tipi ammessi: luci, interruttori, ventole, tapparelle, termostati, TV, scene, script e pulsanti.
 Serrature e allarmi no, di proposito: chiunque prenda in mano il telefono puo' toccare il pannello.
 
 ## Costruire e installare

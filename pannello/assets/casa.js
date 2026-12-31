@@ -29,7 +29,7 @@ async function aggiorna() {
   try {
     const lista = JSON.parse(await chiedi(n => tel.casaStati(n)));
     if (mio !== giro) return; // nel frattempo e' partito un comando: questi stati sono vecchi
-    casa.cose = lista; casa.errore = '';
+    casa.cose = lista.map(c => ({...c, pc: c.id === 'switch.pc'})); casa.errore = '';
   } catch (e) {
     if (mio !== giro) return;
     casa.errore = e.message === 'da collegare' ? e.message : 'non risponde';
@@ -64,15 +64,18 @@ function tasto(testo, f, nome) {
 function riquadro(c) {
   const tipo = c.id.split('.')[0], assente = c.stato === 'unavailable' || c.stato === 'unknown';
   const azione = ['scene', 'script', 'button', 'input_button'].includes(tipo);
-  const larga = tipo === 'cover' || tipo === 'climate';
-  const acceso = c.stato === 'on' && !azione;
-  // Le scene mai usate risultano "unknown": sono comunque utilizzabili.
-  const fuori = c.stato === 'unavailable' || (assente && !azione);
+  // Passando da Alexa non si sa se e' davvero acceso: due tasti, senza far credere di saperlo.
+  const alBuio = c.presunto && !azione && tipo !== 'cover' && tipo !== 'climate';
+  const larga = tipo === 'cover' || tipo === 'climate' || alBuio;
+  const acceso = !azione && !alBuio && (tipo === 'media_player' ? !assente && !['off', 'standby'].includes(c.stato) : c.stato === 'on');
+  // Le scene mai usate e i dispositivi via Alexa risultano "unknown": sono comunque utilizzabili.
+  const fuori = c.stato === 'unavailable' || (assente && !azione && !c.presunto);
   const e = crea(larga ? 'div' : 'button', 'cosa' + (larga ? ' larga' : '') + (acceso ? ' acceso' : '') + (fuori ? ' assente' : ''));
   let parola = fuori ? 'Non disponibile' : azione ? 'Avvia' : PAROLE[c.stato] || c.stato;
-  if (!fuori && tipo !== 'light' && (c.stato === 'on' || c.stato === 'off')) parola = acceso ? 'Attivo' : 'Spento';
+  if (!fuori && (tipo === 'media_player' || tipo !== 'light' && (c.stato === 'on' || c.stato === 'off'))) parola = acceso ? 'Attivo' : 'Spento';
   if (tipo === 'light' && acceso && c.regolabile && c.luce) parola += ', ' + Math.max(1, Math.round(c.luce / 2.55)) + '%';
   if (tipo === 'climate' && !fuori && c.gradi != null) parola += ', ora ' + String(c.gradi).replace('.', ',') + '°';
+  if (!fuori && c.presunto && larga) parola = '';
   if (!larga) {
     e.append(crea('div', 'n', c.nome), crea('div', 's', parola));
     if (!fuori) e.onclick = () => azione
@@ -84,7 +87,10 @@ function riquadro(c) {
   t.append(crea('div', 'n', c.nome), crea('div', 's', parola));
   e.append(t);
   if (fuori) return e;
-  if (tipo === 'cover') k.append(
+  if (alBuio) k.append(
+    tasto('Accendi', () => comanda(c, 'turn_on', {})),
+    tasto('Spegni', () => comanda(c, 'turn_off', {})));
+  else if (tipo === 'cover') k.append(
     tasto('Apri', () => comanda(c, 'open_cover', {}, 'opening')),
     tasto('Ferma', () => comanda(c, 'stop_cover', {})),
     tasto('Chiudi', () => comanda(c, 'close_cover', {}, 'closing')));
@@ -115,17 +121,17 @@ function mostraCasa() {
   box.replaceChildren();
   if (casa.errore || !cose.length) {
     box.append(crea('div', 'vuoto', casa.errore ? 'Home Assistant ' + casa.errore
-      : 'Nessun dispositivo con etichetta "pannello"'));
+      : 'Nessun dispositivo in group.pannello'));
     return;
   }
   const stanze = new Map();
   for (const c of cose) stanze.set(c.stanza, [...(stanze.get(c.stanza) || []), c]);
   const nomi = [...stanze.keys()].sort((a, b) => !a - !b || a.localeCompare(b, 'it'));
   for (const n of nomi) {
-    const g = crea('div', 'griglia'), l = stanze.get(n).sort((a, b) => a.nome.localeCompare(b.nome, 'it'));
-    const larga = c => /^(cover|climate)\./.test(c.id);
+    const g = crea('div', 'griglia'), l = stanze.get(n);
+    const larga = c => /^(cover|climate)\./.test(c.id) || (c.presunto && !/^(scene|script|button|input_button)\./.test(c.id));
     g.append(...l.filter(c => !larga(c)).map(riquadro),
-      ...l.filter(c => c.regolabile && c.stato === 'on').map(intensita), ...l.filter(larga).map(riquadro));
+      ...l.filter(c => c.regolabile && !c.presunto && c.stato === 'on').map(intensita), ...l.filter(larga).map(riquadro));
     box.append(crea('h2', '', n || (nomi.length > 1 ? 'Altro' : 'Casa')), g);
   }
   box.scrollTop = alto;
