@@ -59,7 +59,11 @@ const PAROLE = {on: 'Accesa', off: 'Spenta', open: 'Aperta', closed: 'Chiusa', o
 function tasto(testo, f, nome) {
   const b = crea('button', '', testo);
   if (nome) b.setAttribute('aria-label', nome);
-  b.onclick = f;
+  b.onclick = () => { // un lampo arancione: con Alexa non c'e' altro segno che il tocco e' arrivato
+    b.classList.add('fatto');
+    setTimeout(() => b.classList.remove('fatto'), 700);
+    f();
+  };
   return b;
 }
 function riquadro(c) {
@@ -71,7 +75,7 @@ function riquadro(c) {
   const acceso = !azione && !alBuio && (tipo === 'media_player' ? !assente && !['off', 'standby'].includes(c.stato) : c.stato === 'on');
   // Le scene mai usate e i dispositivi via Alexa risultano "unknown": sono comunque utilizzabili.
   const fuori = c.stato === 'unavailable' || (assente && !azione && !c.presunto);
-  const e = crea(larga ? 'div' : 'button', 'cosa' + (larga ? ' larga' : '') + (acceso ? ' acceso' : '') + (fuori ? ' assente' : ''));
+  const e = crea(larga ? 'div' : 'button', 'cosa' + (alBuio ? ' doppia' : larga ? ' larga' : '') + (acceso ? ' acceso' : '') + (fuori ? ' assente' : ''));
   let parola = fuori ? 'Non disponibile' : azione ? 'Avvia' : PAROLE[c.stato] || c.stato;
   if (!fuori && (tipo === 'media_player' || tipo !== 'light' && (c.stato === 'on' || c.stato === 'off'))) parola = acceso ? 'Attivo' : 'Spento';
   if (tipo === 'light' && acceso && c.regolabile && c.luce) parola += ', ' + Math.max(1, Math.round(c.luce / 2.55)) + '%';
@@ -103,6 +107,31 @@ function riquadro(c) {
   e.append(k);
   return e;
 }
+/* Script chiamati "Nome: azione" con lo stesso nome stanno in un riquadro solo, un tasto per azione. */
+function unisci(cose) {
+  const gruppi = new Map(), esito = [];
+  for (const c of cose) {
+    const m = c.id.startsWith('script.') && c.nome.match(/^(.+?):\s*(.+)$/);
+    if (!m) { esito.push(c); continue; }
+    let g = gruppi.get(m[1]);
+    if (!g) { gruppi.set(m[1], g = {id: 'script.insieme', nome: m[1], voci: []}); esito.push(g); }
+    g.voci.push({cosa: c, testo: m[2][0].toUpperCase() + m[2].slice(1)});
+  }
+  return esito;
+}
+function insieme(g) {
+  const e = crea('div', 'cosa ' + (g.voci.length > 2 ? 'larga' : 'doppia')), k = crea('div', 'tasti');
+  for (const {cosa, testo} of g.voci) {
+    const b = tasto(testo, () => comanda(cosa, 'turn_on', {}), g.nome + ': ' + testo);
+    b.disabled = cosa.stato === 'unavailable';
+    k.append(b);
+  }
+  e.append(crea('div', 'n', g.nome), k);
+  return e;
+}
+const TITOLI = {light: 'Luci', switch: 'Prese e interruttori', cover: 'Tende e tapparelle', climate: 'Clima', media_player: 'TV e musica'};
+const genere = c => TITOLI[c.id.split('.')[0]] || (c.nome.startsWith('Termostato') ? 'Clima' : 'Altro');
+
 /* Luci regolabili: una riga di intensita' sotto la griglia della stanza, solo se accese. */
 function intensita(c) {
   const e = crea('div', 'cosa larga'), k = crea('div', 'tasti');
@@ -125,15 +154,21 @@ function mostraCasa() {
       : 'Nessun dispositivo in group.pannello'));
     return;
   }
-  const stanze = new Map();
-  for (const c of cose) stanze.set(c.stanza, [...(stanze.get(c.stanza) || []), c]);
-  const nomi = [...stanze.keys()].sort((a, b) => !a - !b || a.localeCompare(b, 'it'));
+  // Senza stanze assegnate si divide per tipo, altrimenti sarebbe un elenco unico.
+  const perTipo = cose.every(c => !c.stanza);
+  const gruppi = new Map();
+  for (const c of cose) {
+    const n = perTipo ? genere(c) : c.stanza || 'Altro';
+    gruppi.set(n, [...(gruppi.get(n) || []), c]);
+  }
+  const nomi = [...gruppi.keys()];
+  if (!perTipo) nomi.sort((a, b) => (a === 'Altro') - (b === 'Altro') || a.localeCompare(b, 'it'));
+  const larga = c => /^(cover|climate)\./.test(c.id);
   for (const n of nomi) {
-    const g = crea('div', 'griglia'), l = stanze.get(n);
-    const larga = c => /^(cover|climate)\./.test(c.id) || (c.presunto && !/^(scene|script|button|input_button)\./.test(c.id));
-    g.append(...l.filter(c => !larga(c)).map(riquadro),
+    const g = crea('div', 'griglia'), l = unisci(gruppi.get(n));
+    g.append(...l.filter(c => !larga(c)).map(c => c.voci ? insieme(c) : riquadro(c)),
       ...l.filter(c => c.regolabile && !c.presunto && c.stato === 'on').map(intensita), ...l.filter(larga).map(riquadro));
-    box.append(crea('h2', '', n || (nomi.length > 1 ? 'Altro' : 'Casa')), g);
+    box.append(crea('h2', '', n), g);
   }
   box.scrollTop = alto;
 }

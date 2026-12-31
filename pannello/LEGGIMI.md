@@ -15,6 +15,8 @@ Una piccola app Android per un telefono appeso al muro.
 1. In Home Assistant crea il gruppo `group.pannello` con le entita' da mostrare, nell'ordine voluto.
    La stanza e' l'area dell'entita'. Chi ha `assumed_state` (per esempio via Alexa) riceve due tasti,
    Accendi e Spegni, perche' lo stato vero non si conosce.
+   Senza aree i dispositivi sono divisi per tipo. Gli script chiamati "Nome: azione" con lo stesso nome
+   finiscono in un riquadro solo, con un tasto per azione.
 2. Se vuoi il PC, aggiungi al gruppo un interruttore di nome `switch.pc` che lo accende e lo spegne.
 3. Con un utente amministratore crea un token di accesso a lunga durata (Profilo, Sicurezza) e lancia `collega-casa.ps1`:
    lo inserisce l'utente, non si vede e non passa da Claude.

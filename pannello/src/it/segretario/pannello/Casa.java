@@ -69,7 +69,7 @@ class Casa {
         try {
             c.setInstanceFollowRedirects(false); // la chiave non deve finire altrove
             c.setConnectTimeout(4000);
-            c.setReadTimeout(10000);
+            c.setReadTimeout(20000);
             c.setRequestProperty("Authorization", "Bearer " + chiave);
             if (corpo != null) {
                 c.setRequestMethod("POST");
