@@ -36,14 +36,20 @@ function regolaSchermo() {
 }
 /* Il telefono si e' riacceso (tasto, presa in mano, mattina): di notte resta visibile un minuto. */
 const tieniAcceso = () => { svegliaFino = Date.now() + (tel && tel.eNotte() ? 60e3 : 20e3); };
-/* Chi tocca due volte per accendere non deve spegnere una luce col secondo tocco. */
-let sordoFino = 0;
-for (const e of ['pointerdown', 'click']) document.addEventListener(e, ev => {
-  if (Date.now() < sordoFino) { ev.stopPropagation(); ev.preventDefault(); }
+/* Di notte il primo tocco accende e basta: si ignora tutto, da quando il dito scende a dopo che si alza.
+   Vale con la pagina nera e nel secondo dopo l'accensione, quando il dito puo' essere ancora sul vetro. */
+let sordoFino = 0, primoTocco = false;
+const ignora = e => { e.stopPropagation(); e.preventDefault(); };
+document.addEventListener('pointerdown', e => {
+  primoTocco = document.body.classList.contains('notte') || Date.now() < sordoFino;
+  if (primoTocco) { ignora(e); tieniAcceso(); regolaSchermo(); }
 }, true);
+for (const fine of ['pointerup', 'pointercancel']) document.addEventListener(fine, e => {
+  if (primoTocco) { primoTocco = false; sordoFino = Date.now() + 400; ignora(e); }
+}, true);
+document.addEventListener('click', e => { if (primoTocco || Date.now() < sordoFino) ignora(e); }, true);
 window.risveglio = () => { if (tel && tel.eNotte()) sordoFino = Date.now() + 1000; tieniAcceso(); orologio(); if (!casa.errore) aggiorna(); };
 document.addEventListener('pointerdown', () => { tieniAcceso(); regolaSchermo(); });
-$('buio').addEventListener('click', e => { e.stopPropagation(); }); // il primo tocco al buio illumina soltanto
 
 /* ---------- Meteo ---------- */
 const CIELO = [[0, 'Sereno', 'sole'], [1, 'Quasi sereno', 'sole'], [2, 'Poco nuvoloso', 'poco'], [3, 'Coperto', 'nuvola'],
