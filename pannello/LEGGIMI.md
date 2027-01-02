@@ -3,7 +3,7 @@
 Una piccola app Android per un telefono appeso al muro.
 
 - **A riposo**: ora, data, meteo e le luci accese in casa. Toccandone una si spegne.
-- **Preso in mano, o toccato altrove**: i comandi della casa. Torna a riposo 20 secondi dopo l'ultimo tocco
+- **Preso in mano, o toccando "Tutti i dispositivi"**: i comandi della casa. Torna a riposo 20 secondi dopo l'ultimo tocco
   se il telefono e' al suo posto, 2 minuti se e' ancora in mano.
 - **Dalle 23 alle 9 lo schermo e' spento davvero** (su uno schermo LCD il nero farebbe comunque luce).
   Si riaccende toccandolo, avvicinando la mano alla parte alta, prendendolo in mano o col tasto di accensione: dopo un minuto senza tocchi torna buio. Gli orari sono

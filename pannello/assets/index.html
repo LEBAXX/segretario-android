@@ -49,6 +49,10 @@ body::before{content:"";position:fixed;inset:0;opacity:var(--luce);transition:op
 #pc:empty,#avviso:empty,#esito:empty{display:none}
 #pc button{border:1px solid #ffffff2e;border-radius:calc(6*var(--u));height:calc(11*var(--u));padding:0 calc(5*var(--u))}
 
+/* L'unico punto che apre i comandi: toccare altrove non fa nulla */
+#tutti{display:flex;align-items:center;justify-content:center;gap:calc(2.6*var(--u));flex:none;height:calc(12*var(--u));margin-top:calc(2.4*var(--u));border-radius:calc(6*var(--u));background:#ffffff1c;border:1px solid #ffffff2e;font-weight:500;font-size:calc(4.8*var(--u))}
+#tutti svg{font-size:calc(6*var(--u))}
+
 /* Comandi */
 #casa{display:none;flex-direction:column;padding-bottom:0}
 .comandi #casa{display:flex}
@@ -116,6 +120,7 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:calc(10*va
     <div id="accese"></div>
     <div id="pc"></div>
     <div id="avviso"></div>
+    <button id="tutti"></button>
   </div>
 </main>
 <main id="casa">

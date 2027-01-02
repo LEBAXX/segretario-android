@@ -1,5 +1,5 @@
 'use strict';
-/* Comandi della casa, tramite Home Assistant. Si aprono prendendo in mano il telefono o toccandolo. */
+/* Comandi della casa, tramite Home Assistant. Si aprono prendendo in mano il telefono o da "Tutti i dispositivi". */
 const casa = {cose: [], errore: 'da collegare', mano: false, tocco: 0, firma: '', invio: new Map(), dito: false, scorre: 0};
 const attese = new Map();
 let numero = 0;
@@ -215,7 +215,8 @@ function mostraCasa() {
 }
 
 function avviaCasa() {
-  $('riposo').addEventListener('click', () => apri(true));
+  $('tutti').append(icona('tutti'), 'Tutti i dispositivi');
+  $('tutti').onclick = () => apri(true);
   for (const e of ['touchstart', 'touchend', 'touchcancel']) {
     document.addEventListener(e, t => { casa.dito = t.touches.length > 0; }, {passive: true});
   }

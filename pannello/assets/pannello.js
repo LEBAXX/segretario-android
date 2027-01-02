@@ -126,28 +126,31 @@ function mostraRiposo() {
   if (casa.errore || !luci.length) { /* l'avviso dice gia' tutto */ }
   else if (!accese.length) {
     $('accese').className = 'quiete';
-    $('accese').append(icona('luna'), crea('div', '', 'Tutto spento'), crea('small', '', 'Tocca per i comandi della casa'));
+    $('accese').append(icona('luna'), crea('div', '', 'Tutto spento'));
   } else {
     const t = crea('span');
     t.append(riassunto.split(' ')[0], crea('br'), riassunto.split(' ')[1]);
     $('conto').append(crea('b', '', accese.length), t);
-    const POSTI = pc || avviso ? 8 : 10; // quelle righe tolgono spazio
+    const POSTI = pc || avviso ? 6 : 8; // quelle righe tolgono spazio
     const mostrate = accese.length > POSTI ? accese.slice(0, POSTI - 1) : accese;
     for (const c of mostrate) {
       const b = crea('button', 'accesa' + (casa.invio.has(c.id) ? ' inviando' : ''));
       b.setAttribute('aria-label', 'Spegni ' + c.nome);
       b.append(icona(iconaDi(c)), crea('span', '', c.nome.replace(/^luce (?=\S{3})/i, '')));
-      b.onclick = e => { e.stopPropagation(); comanda(c, 'turn_off', {}, 'off'); };
+      b.onclick = () => { comanda(c, 'turn_off', {}, 'off'); };
       $('accese').append(b);
     }
-    if (mostrate.length < accese.length) $('accese').append(crea('div', 'accesa altre', 'Altre ' + (accese.length - mostrate.length)));
+    if (mostrate.length < accese.length) {
+      const altre = crea('button', 'accesa altre', 'Altre ' + (accese.length - mostrate.length));
+      altre.onclick = () => apri(true);
+      $('accese').append(altre);
+    }
   }
 
   $('pc').replaceChildren();
   if (pc && !casa.errore && (pc.stato === 'on' || pc.stato === 'off')) {
     const si = pc.stato === 'on', b = crea('button', '', !si ? 'Accendi' : conferma ? 'Tocca ancora' : 'Spegni');
-    b.onclick = e => {
-      e.stopPropagation(); // non deve aprire i comandi della casa
+    b.onclick = () => {
       // Spegnere il PC chiede due tocchi: un dito distratto non deve far perdere lavoro.
       if (si && !conferma) confermaFino = Date.now() + 5e3;
       else { confermaFino = 0; comanda(pc, si ? 'turn_off' : 'turn_on', {}, si ? 'off' : 'on'); }
