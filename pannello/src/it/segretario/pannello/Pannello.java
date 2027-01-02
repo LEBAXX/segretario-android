@@ -76,6 +76,7 @@ public class Pannello extends Activity implements SensorEventListener {
     @Override
     protected void onResume() {
         super.onResume();
+        Silenzio.attiva(this);
         importaCasa();
         pagina("window.risveglio && risveglio()");
         SensorManager sm = (SensorManager) getSystemService(SENSOR_SERVICE);
@@ -98,6 +99,14 @@ public class Pannello extends Activity implements SensorEventListener {
 
     @Override
     public void onAccuracyChanged(Sensor s, int precisione) { }
+
+    /** I tasti del volume non fanno nulla. */
+    @Override
+    public boolean dispatchKeyEvent(android.view.KeyEvent e) {
+        int t = e.getKeyCode();
+        return t == android.view.KeyEvent.KEYCODE_VOLUME_UP || t == android.view.KeyEvent.KEYCODE_VOLUME_DOWN
+                || t == android.view.KeyEvent.KEYCODE_VOLUME_MUTE || super.dispatchKeyEvent(e);
+    }
 
     void pagina(final String js) {
         runOnUiThread(new Runnable() {
