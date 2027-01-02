@@ -36,7 +36,12 @@ function regolaSchermo() {
 }
 /* Il telefono si e' riacceso (tasto, presa in mano, mattina): di notte resta visibile un minuto. */
 const tieniAcceso = () => { svegliaFino = Date.now() + (tel && tel.eNotte() ? 60e3 : 20e3); };
-window.risveglio = () => { tieniAcceso(); orologio(); if (!casa.errore) aggiorna(); };
+/* Chi tocca due volte per accendere non deve spegnere una luce col secondo tocco. */
+let sordoFino = 0;
+for (const e of ['pointerdown', 'click']) document.addEventListener(e, ev => {
+  if (Date.now() < sordoFino) { ev.stopPropagation(); ev.preventDefault(); }
+}, true);
+window.risveglio = () => { if (tel && tel.eNotte()) sordoFino = Date.now() + 1000; tieniAcceso(); orologio(); if (!casa.errore) aggiorna(); };
 document.addEventListener('pointerdown', () => { tieniAcceso(); regolaSchermo(); });
 $('buio').addEventListener('click', e => { e.stopPropagation(); }); // il primo tocco al buio illumina soltanto
 

@@ -18,14 +18,17 @@ import android.os.PowerManager;
 import java.util.Calendar;
 
 /**
- * Di notte lo schermo e' spento. Questo servizio lo riaccende se il telefono viene preso
- * in mano, e al mattino. In primo piano perche' Android non da' l'accelerometro alle app ferme.
+ * Di notte lo schermo e' spento. Questo servizio lo riaccende se il telefono viene toccato o preso
+ * in mano, o se si avvicina una mano al sensore in alto, e al mattino. In primo piano perche' Android non da' l'accelerometro alle app ferme.
  */
 public class Notte extends Service implements SensorEventListener {
     static final int INIZIO = 23, FINE = 9;
 
     private PowerManager pm;
     private PowerManager.WakeLock sveglio;
+    private final Colpo colpo = new Colpo();
+    private long ultimaMisura;
+    private boolean primaVicinanza;
     private final Handler orologio = new Handler();
     private final BroadcastReceiver schermo = new BroadcastReceiver() {
         @Override
@@ -139,18 +142,41 @@ public class Notte extends Service implements SensorEventListener {
     private void ascolta() {
         sensori().unregisterListener(this);
         if (!pm.isInteractive()) {
-            sensori().registerListener(this, sensori().getDefaultSensor(Sensor.TYPE_ACCELEROMETER),
-                    SensorManager.SENSOR_DELAY_UI);
+            colpo.ricomincia();
+            colpo.soglia = getSharedPreferences("pannello", MODE_PRIVATE).getFloat("sogliaColpo", (float) Colpo.SOGLIA);
+            // 200 misure al secondo: un tocco dura pochi centesimi.
+            sensori().registerListener(this, sensori().getDefaultSensor(Sensor.TYPE_ACCELEROMETER), 5000);
+            primaVicinanza = true;
+            Sensor vicino = sensori().getDefaultSensor(Sensor.TYPE_PROXIMITY);
+            if (vicino != null) sensori().registerListener(this, vicino, SensorManager.SENSOR_DELAY_NORMAL);
         }
     }
 
     @Override
     public void onSensorChanged(SensorEvent e) {
+        if (e.sensor.getType() == Sensor.TYPE_PROXIMITY) {
+            boolean vicino = e.values[0] < Math.min(5, e.sensor.getMaximumRange());
+            if (vicino && !primaVicinanza) sveglia("mano vicina");
+            primaVicinanza = false; // la prima misura dice solo com'era gia'
+            return;
+        }
+        long t = e.timestamp / 1000000L;
+        double prima = colpo.picco;
+        boolean toccato = colpo.misura(e.values[0], e.values[1], e.values[2], t);
+        if (colpo.picco != prima) android.util.Log.i("Pannello", "scatto " + colpo.picco + (toccato ? " tocco" : ""));
+        if (toccato) sveglia("tocco");
+        if (t - ultimaMisura < 60) return; // a Movimento bastano poche misure
+        ultimaMisura = t;
         Movimento m = Pannello.movimento;
-        if (m.misura(e.values[0], e.values[1], e.values[2], e.timestamp / 1000000L)) {
+        if (m.misura(e.values[0], e.values[1], e.values[2], t)) {
             if (m.inMano) accendi(this);
             if (Pannello.aperto != null) Pannello.aperto.pagina("inMano(" + m.inMano + ")");
         }
+    }
+
+    private void sveglia(String perche) {
+        android.util.Log.i("Pannello", "acceso: " + perche);
+        accendi(this);
     }
 
     @Override

@@ -145,6 +145,8 @@ public class Pannello extends Activity implements SensorEventListener {
     @Override
     protected void onNewIntent(Intent i) {
         super.onNewIntent(i);
+        float soglia = i.getFloatExtra("sogliaColpo", 0); // taratura del tocco a schermo spento
+        if (soglia >= 0.1f && soglia <= 5) memoria.edit().putFloat("sogliaColpo", soglia).apply();
         if (i.getBooleanExtra("provaNotte", false)) Notte.provaFino = System.currentTimeMillis() + 180000;
         if (i.getStringExtra("luogo") != null) {
             leggiLuogo(i);
