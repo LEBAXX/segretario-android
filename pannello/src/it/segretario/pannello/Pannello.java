@@ -256,8 +256,9 @@ public class Pannello extends Activity implements SensorEventListener {
                 public void run() {
                     if (buio) getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
                     else getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
-                    Intent i = new Intent(Pannello.this, Notte.class);
-                    if (notte) startService(i); else stopService(i); // il pannello e' in vista: si puo'
+                    // Al mattino Notte si ferma da sola, dopo aver riacceso lo schermo. Non fermarla da qui:
+                    // la pagina guarda l'ora piu' spesso e la spegnerebbe prima che lo riaccenda.
+                    if (notte) startService(new Intent(Pannello.this, Notte.class)); // il pannello e' in vista: si puo'
                 }
             });
         }

@@ -8,6 +8,7 @@ Una piccola app Android per un telefono appeso al muro.
 - **Dalle 23 alle 10 lo schermo e' spento davvero** (su uno schermo LCD il nero farebbe comunque luce).
   Si riaccende prendendo in mano il telefono o col tasto di accensione, poi torna buio. Gli orari sono
   in `Notte.java`. Prova di 3 minuti a qualunque ora: `am start -n it.segretario.pannello/.Pannello --ez provaNotte true`.
+  Al mattino lo riaccende `Notte`, che poi si ferma da sola; se Android l'ha chiusa ci pensa una sveglia di sistema.
 - **Verso**: a riposo sempre orizzontale, da qualunque lato stia la presa USB; i comandi seguono
   come tieni il telefono, anche in verticale.
 - **Meteo**: Open-Meteo.com, senza account.

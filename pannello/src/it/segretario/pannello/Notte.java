@@ -1,6 +1,8 @@
 package it.segretario.pannello;
 
+import android.app.AlarmManager;
 import android.app.Notification;
+import android.app.PendingIntent;
 import android.app.Service;
 import android.content.BroadcastReceiver;
 import android.content.Context;
@@ -33,7 +35,7 @@ public class Notte extends Service implements SensorEventListener {
         @Override
         public void run() {
             if (!eNotte()) {
-                accendi();
+                accendi(Notte.this);
                 stopSelf();
             } else {
                 orologio.postDelayed(this, 15000);
@@ -61,6 +63,37 @@ public class Notte extends Service implements SensorEventListener {
         registerReceiver(schermo, f);
         ascolta();
         orologio.post(mattina);
+        mettiSveglia();
+    }
+
+    /**
+     * Seconda strada per il mattino: il Realme puo' togliere il wake lock o chiudere l'app durante
+     * la notte, e allora "mattina" non gira. Una sveglia di sistema arriva lo stesso.
+     */
+    private void mettiSveglia() {
+        int ora = Calendar.getInstance().get(Calendar.HOUR_OF_DAY);
+        boolean notteVera = ora >= INIZIO || ora < FINE; // una prova fatta di notte non sposta la sveglia
+        long quando = notteVera ? prossimaFine(Calendar.getInstance()) : provaFino;
+        PendingIntent p = PendingIntent.getBroadcast(this, 0, new Intent(this, Sveglia.class),
+                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+        ((AlarmManager) getSystemService(ALARM_SERVICE))
+                .setAlarmClock(new AlarmManager.AlarmClockInfo(quando, null), p);
+    }
+
+    static long prossimaFine(Calendar c) {
+        if (c.get(Calendar.HOUR_OF_DAY) >= FINE) c.add(Calendar.DAY_OF_MONTH, 1);
+        c.set(Calendar.HOUR_OF_DAY, FINE);
+        c.set(Calendar.MINUTE, 0);
+        c.set(Calendar.SECOND, 0);
+        c.set(Calendar.MILLISECOND, 0);
+        return c.getTimeInMillis();
+    }
+
+    public static class Sveglia extends BroadcastReceiver {
+        @Override
+        public void onReceive(Context c, Intent i) {
+            if (!eNotte()) accendi(c);
+        }
     }
 
     @Override
@@ -115,7 +148,7 @@ public class Notte extends Service implements SensorEventListener {
     public void onSensorChanged(SensorEvent e) {
         Movimento m = Pannello.movimento;
         if (m.misura(e.values[0], e.values[1], e.values[2], e.timestamp / 1000000L)) {
-            if (m.inMano) accendi();
+            if (m.inMano) accendi(this);
             if (Pannello.aperto != null) Pannello.aperto.pagina("inMano(" + m.inMano + ")");
         }
     }
@@ -124,7 +157,8 @@ public class Notte extends Service implements SensorEventListener {
     public void onAccuracyChanged(Sensor s, int precisione) { }
 
     @SuppressWarnings("deprecation")
-    private void accendi() {
+    private static void accendi(Context c) {
+        PowerManager pm = (PowerManager) c.getSystemService(POWER_SERVICE);
         pm.newWakeLock(PowerManager.SCREEN_BRIGHT_WAKE_LOCK | PowerManager.ACQUIRE_CAUSES_WAKEUP,
                 "pannello:accendi").acquire(5000);
     }
