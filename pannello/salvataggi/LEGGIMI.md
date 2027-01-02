@@ -12,5 +12,6 @@ Impostazioni del telefono, se servono di nuovo:
 - spegnimento schermo di sistema: 30 secondi (`screen_off_timeout` 30000)
 - schermo buio dalle 23 alle 10 (in `Notte.java`)
 
-`pannello-11.0.apk`: 10.0 (telecamera) piu' la riaccensione corretta alle 10. La versione salvata il
-31/12 ha ancora quel difetto: al mattino puo' restare spenta finche' non si tocca il tasto.
+`pannello-11.0.apk`: 10.0 (telecamera) con la riaccensione delle 10 resa piu' sicura. Non ancora provata sul
+telefono. Il rischio che toglie si vede nel codice, ma non e' mai successo: il 2/1/2027, con la 10.0, lo
+schermo si e' riacceso regolarmente alle 10:00:05.
