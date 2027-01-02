@@ -12,5 +12,5 @@ Impostazioni del telefono, se servono di nuovo:
 - spegnimento schermo di sistema: 30 secondi (`screen_off_timeout` 30000)
 - schermo buio dalle 23 alle 10 (in `Notte.java`)
 
-`pannello-13.0.apk`: 10.0 (telecamera), con riaccensione alle 9 invece che alle 10, un minuto di luce quando la
+`pannello-14.0.apk`: 10.0 (telecamera), con riaccensione alle 9 invece che alle 10, un minuto di luce quando la
 si usa di notte, volumi a zero e accensione toccando lo schermo spento.
