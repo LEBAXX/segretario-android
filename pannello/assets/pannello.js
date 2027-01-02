@@ -34,9 +34,10 @@ function regolaSchermo() {
   const nuovo = [notte, buio, luce].join();
   if (nuovo !== schermoOra) { schermoOra = nuovo; if (tel) { tel.luce(luce); tel.notte(notte, buio); } }
 }
-/* Il telefono si e' riacceso (tasto, presa in mano, mattina): di notte resta visibile 20 secondi. */
-window.risveglio = () => { svegliaFino = Date.now() + 20e3; orologio(); if (!casa.errore) aggiorna(); };
-document.addEventListener('pointerdown', () => { svegliaFino = Date.now() + 20e3; regolaSchermo(); });
+/* Il telefono si e' riacceso (tasto, presa in mano, mattina): di notte resta visibile un minuto. */
+const tieniAcceso = () => { svegliaFino = Date.now() + (tel && tel.eNotte() ? 60e3 : 20e3); };
+window.risveglio = () => { tieniAcceso(); orologio(); if (!casa.errore) aggiorna(); };
+document.addEventListener('pointerdown', () => { tieniAcceso(); regolaSchermo(); });
 $('buio').addEventListener('click', e => { e.stopPropagation(); }); // il primo tocco al buio illumina soltanto
 
 /* ---------- Meteo ---------- */

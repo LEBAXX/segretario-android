@@ -22,7 +22,7 @@ import java.util.Calendar;
  * in mano, e al mattino. In primo piano perche' Android non da' l'accelerometro alle app ferme.
  */
 public class Notte extends Service implements SensorEventListener {
-    static final int INIZIO = 23, FINE = 10;
+    static final int INIZIO = 23, FINE = 9;
 
     private PowerManager pm;
     private PowerManager.WakeLock sveglio;

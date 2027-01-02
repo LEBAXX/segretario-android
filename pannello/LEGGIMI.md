@@ -5,8 +5,8 @@ Una piccola app Android per un telefono appeso al muro.
 - **A riposo**: ora, data, meteo e le luci accese in casa. Toccandone una si spegne.
 - **Preso in mano, o toccato altrove**: i comandi della casa. Torna a riposo 20 secondi dopo l'ultimo tocco
   se il telefono e' al suo posto, 2 minuti se e' ancora in mano.
-- **Dalle 23 alle 10 lo schermo e' spento davvero** (su uno schermo LCD il nero farebbe comunque luce).
-  Si riaccende prendendo in mano il telefono o col tasto di accensione, poi torna buio. Gli orari sono
+- **Dalle 23 alle 9 lo schermo e' spento davvero** (su uno schermo LCD il nero farebbe comunque luce).
+  Si riaccende prendendo in mano il telefono o col tasto di accensione: dopo un minuto senza tocchi torna buio. Gli orari sono
   in `Notte.java`. Prova di 3 minuti a qualunque ora: `am start -n it.segretario.pannello/.Pannello --ez provaNotte true`.
   Al mattino lo riaccende `Notte`, che poi si ferma da sola; se Android l'ha chiusa ci pensa una sveglia di sistema.
 - **Verso**: a riposo sempre orizzontale, da qualunque lato stia la presa USB; i comandi seguono
